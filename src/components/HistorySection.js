@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import ExpenseItem from './ExpenseItem';
-import { formatCurrency } from '../utils/currency';
+import { useCurrency } from '../context/CurrencyContext';
 import { formatDate } from '../utils/dateUtils';
+import { FaTrashAlt } from 'react-icons/fa';
 import './hs.css';
 
 const HistorySection = ({
@@ -14,8 +15,11 @@ const HistorySection = ({
   setExpenseViewType,
   sortOrder,
   setSortOrder,
-  setActiveTab
+  setActiveTab,
+  onDeleteExpense,
+  onDeleteAllExpenses
 }) => {
+  const { currencySymbol, formatCurrency } = useCurrency();
   // State for filters
   const [showFilters, setShowFilters] = useState(false);
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
@@ -401,21 +405,23 @@ const HistorySection = ({
                     <span className="filter-group-icon">📅</span>
                     Date Range
                   </label>
-                  <div className="date-range-filters">
-                    <div className="date-input-group">
-                      <label>From</label>
+                  <div className="filter-date-range">
+                    <div className="filter-input-field">
+                      <span className="filter-field-label">From</span>
                       <input
                         type="date"
                         value={dateRange.from}
                         onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
+                        className="filter-date-input"
                       />
                     </div>
-                    <div className="date-input-group">
-                      <label>To</label>
+                    <div className="filter-input-field">
+                      <span className="filter-field-label">To</span>
                       <input
                         type="date"
                         value={dateRange.to}
                         onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
+                        className="filter-date-input"
                       />
                     </div>
                   </div>
@@ -474,11 +480,11 @@ const HistorySection = ({
                     <span className="filter-group-icon">💰</span>
                     Amount Range
                   </label>
-                  <div className="amount-range-filters">
-                    <div className="amount-input-group">
-                      <label>Min</label>
-                      <div className="input-with-symbol">
-                        <span className="currency-symbol">₹</span>
+                  <div className="filter-amount-range">
+                    <div className="filter-input-field">
+                      <span className="filter-field-label">Min</span>
+                      <div className="filter-currency-wrapper">
+                        <span className="filter-currency-prefix">{currencySymbol}</span>
                         <input
                           type="number"
                           placeholder="0"
@@ -486,13 +492,14 @@ const HistorySection = ({
                           onChange={(e) => setAmountRange({...amountRange, min: e.target.value})}
                           min="0"
                           step="0.01"
+                          className="filter-amount-input"
                         />
                       </div>
                     </div>
-                    <div className="amount-input-group">
-                      <label>Max</label>
-                      <div className="input-with-symbol">
-                        <span className="currency-symbol">₹</span>
+                    <div className="filter-input-field">
+                      <span className="filter-field-label">Max</span>
+                      <div className="filter-currency-wrapper">
+                        <span className="filter-currency-prefix">{currencySymbol}</span>
                         <input
                           type="number"
                           placeholder="Any"
@@ -500,6 +507,7 @@ const HistorySection = ({
                           onChange={(e) => setAmountRange({...amountRange, max: e.target.value})}
                           min="0"
                           step="0.01"
+                          className="filter-amount-input"
                         />
                       </div>
                     </div>
@@ -553,7 +561,7 @@ const HistorySection = ({
                       )}
                       {(amountRange.min || amountRange.max) && (
                         <span className="filter-chip">
-                          Amount: ₹{amountRange.min || 0} - ₹{amountRange.max || '∞'}
+                          Amount: {currencySymbol}{amountRange.min || 0} - {currencySymbol}{amountRange.max || '∞'}
                           <button onClick={() => setAmountRange({ min: '', max: '' })}>✕</button>
                         </span>
                       )}
@@ -687,6 +695,16 @@ const HistorySection = ({
                 Showing {filteredExpenses.length} of {expenses.length} expense{expenses.length !== 1 ? 's' : ''}
                 {getActiveFilterCount() > 0 && ' (filtered)'}
               </p>
+              {onDeleteAllExpenses && expenses.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-delete-all-history"
+                  onClick={onDeleteAllExpenses}
+                  title="Delete all expenses at once"
+                >
+                  <FaTrashAlt style={{ marginRight: 6 }} /> Delete All ({expenses.length})
+                </button>
+              )}
             </div>
 
             <div className="content-container">
@@ -716,6 +734,7 @@ const HistorySection = ({
                             expense={expense} 
                             roommates={roommates}
                             index={expIndex}
+                            onDeleteExpense={onDeleteExpense}
                           />
                         ))}
                       </div>
@@ -750,6 +769,7 @@ const HistorySection = ({
                             expense={expense} 
                             roommates={roommates}
                             index={expIndex}
+                            onDeleteExpense={onDeleteExpense}
                           />
                         ))}
                       </div>
@@ -784,6 +804,7 @@ const HistorySection = ({
                             expense={expense} 
                             roommates={roommates}
                             index={expIndex}
+                            onDeleteExpense={onDeleteExpense}
                           />
                         ))}
                       </div>

@@ -1,14 +1,15 @@
 import React, { useEffect, useRef } from 'react';
+import './Notification.css';
 
 const Notification = ({ notification, onClose }) => {
   const timerRef = useRef(null);
   
   // Auto-close effect
   useEffect(() => {
-    if (notification.show) {
+    if (notification && notification.show) {
       timerRef.current = setTimeout(() => {
         onClose();
-      }, 3000);
+      }, 4000);
     }
     
     return () => {
@@ -16,7 +17,7 @@ const Notification = ({ notification, onClose }) => {
         clearTimeout(timerRef.current);
       }
     };
-  }, [notification.show, onClose]);
+  }, [notification, onClose]);
 
   const handleClose = () => {
     if (timerRef.current) {
@@ -25,18 +26,21 @@ const Notification = ({ notification, onClose }) => {
     onClose();
   };
 
-  if (!notification.show) return null;
+  if (!notification || !notification.show) return null;
 
   return (
-    <div className={`notification notification-${notification.type}`}>
-      <span className="notification-message">{notification.message}</span>
-      <button 
-        type="button"
-        className="notification-close"
-        onClick={handleClose}
-      >
-        ×
-      </button>
+    <div className="notification-toast-wrapper">
+      <div className={`notification notification-${notification.type || 'info'}`}>
+        <span className="notification-message">{notification.message}</span>
+        <button 
+          type="button"
+          className="notification-close"
+          onClick={handleClose}
+          aria-label="Close notification"
+        >
+          ×
+        </button>
+      </div>
     </div>
   );
 };

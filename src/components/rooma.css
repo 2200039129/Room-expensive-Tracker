@@ -1,200 +1,197 @@
-/* Roommates Section */
+/* Roommates Section - Modern SaaS Overhaul */
 .section-container {
-  padding: 25px;
+  padding: 30px;
   background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(226, 232, 240, 0.8);
   margin-bottom: 30px;
   transition: all 0.3s ease;
 }
 
 .section-container h2 {
   margin: 0 0 25px 0;
-  font-size: 28px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 26px;
   font-weight: 700;
-  color: #2c3e50;
-  background: linear-gradient(45deg, #2c3e50, #3498db);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  padding-bottom: 12px;
-  border-bottom: 2px solid rgba(52, 152, 219, 0.2);
+  color: #0f172a;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 /* Add Roommate Form */
 .add-roommate-form {
   display: flex;
-  gap: 15px;
+  gap: 12px;
   margin-bottom: 30px;
   flex-wrap: wrap;
-  animation: slideUp 0.4s ease-out;
+  animation: slideUp 0.3s ease-out;
 }
 
 .add-roommate-form input {
   flex: 1;
   min-width: 250px;
-  padding: 14px 20px;
-  border: 2px solid #e0e0e0;
+  padding: 13px 18px;
+  border: 1.5px solid #cbd5e1;
   border-radius: 12px;
-  font-size: 16px;
-  color: #2c3e50;
-  background: #f8f9fa;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-size: 15px;
+  color: #0f172a;
+  background: #ffffff;
+  transition: all 0.25s ease;
   outline: none;
+  font-family: inherit;
 }
 
 .add-roommate-form input:focus {
-  border-color: #4CAF50;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
-  transform: translateY(-2px);
+  border-color: #6366f1;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
 }
 
 .add-roommate-form input::placeholder {
-  color: #95a5a6;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.add-roommate-form input.input-error {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.add-roommate-form input.input-error:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15);
+}
+
+.duplicate-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ef4444;
+  font-size: 13px;
   font-weight: 500;
+  padding-left: 4px;
+  animation: fadeIn 0.2s ease-in-out;
 }
 
 .add-button {
-  padding: 14px 35px;
-  background: linear-gradient(135deg, #4CAF50, #2E7D32);
-  color: white;
+  padding: 13px 28px;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: #ffffff;
   border: none;
   border-radius: 12px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.25s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   white-space: nowrap;
-  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-  position: relative;
-  overflow: hidden;
+  box-shadow: 0 8px 20px -4px rgba(99, 102, 241, 0.4);
+  font-family: inherit;
 }
 
 .add-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 25px rgba(76, 175, 80, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px -4px rgba(99, 102, 241, 0.5);
+  filter: brightness(1.05);
 }
 
 .add-button:active {
-  transform: translateY(-1px);
-}
-
-.add-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s;
-}
-
-.add-button:hover::before {
-  left: 100%;
+  transform: translateY(0);
 }
 
 /* Roommate List */
 .roommate-list {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  animation: fadeIn 0.5s ease-out 0.2s both;
+  gap: 12px;
+  animation: fadeIn 0.4s ease-out;
 }
 
 .roommate-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px;
-  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-  border-radius: 14px;
-  border-left: 5px solid #4CAF50;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: slideIn 0.4s ease-out;
-  animation-fill-mode: both;
+  padding: 18px 22px;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #6366f1;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
 }
 
 .roommate-card:nth-child(odd) {
-  border-left-color: #2196F3;
-  background: linear-gradient(135deg, #f8f9fa, #e3f2fd);
+  border-left-color: #8b5cf6;
 }
 
 .roommate-card:nth-child(even) {
-  border-left-color: #4CAF50;
+  border-left-color: #ec4899;
 }
 
 .roommate-card:nth-child(3n) {
-  border-left-color: #FF9800;
-  background: linear-gradient(135deg, #f8f9fa, #fff3e0);
-}
-
-.roommate-card:nth-child(4n) {
-  border-left-color: #9C27B0;
-  background: linear-gradient(135deg, #f8f9fa, #f3e5f5);
+  border-left-color: #0ea5e9;
 }
 
 .roommate-card:hover {
-  transform: translateX(5px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  transform: translateX(4px);
+  box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1;
 }
 
 .avatar-with-name {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .avatar {
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-  transition: transform 0.3s ease;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  transition: transform 0.25s ease;
 }
 
 .roommate-card:hover .avatar {
-  transform: scale(1.1) rotate(5deg);
+  transform: scale(1.08);
 }
 
 .avatar-with-name span {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: #2c3e50;
-  letter-spacing: 0.5px;
+  color: #0f172a;
 }
 
 /* Remove Button */
 .remove-button {
-  padding: 10px 25px;
-  background: linear-gradient(135deg, #ff416c, #ff4b2b);
-  color: white;
-  border: none;
+  padding: 8px 18px;
+  background: #fff1f2;
+  color: #f43f5e;
+  border: 1px solid #fecdd3;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 3px 12px rgba(255, 65, 108, 0.25);
-  position: relative;
-  overflow: hidden;
+  transition: all 0.2s ease;
   white-space: nowrap;
+  font-family: inherit;
 }
 
 .remove-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 20px rgba(255, 65, 108, 0.4);
+  background: #f43f5e;
+  color: #ffffff;
+  border-color: #f43f5e;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
 }
 
 .remove-button:active {
@@ -494,70 +491,7 @@
   }
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  .section-container {
-    background: #2c3e50;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-  }
-  
-  .section-container h2 {
-    color: #ffffff;
-    border-bottom-color: rgba(52, 152, 219, 0.4);
-  }
-  
-  .add-roommate-form input {
-    background: #34495e;
-    border-color: #4a6572;
-    color: #ecf0f1;
-  }
-  
-  .add-roommate-form input:focus {
-    border-color: #4CAF50;
-    background: #2c3e50;
-  }
-  
-  .add-roommate-form input::placeholder {
-    color: #95a5a6;
-  }
-  
-  .roommate-card {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-  }
-  
-  .roommate-card:nth-child(odd) {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-  }
-  
-  .roommate-card:nth-child(even) {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-  }
-  
-  .roommate-card:nth-child(3n) {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-  }
-  
-  .roommate-card:nth-child(4n) {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-  }
-  
-  .avatar-with-name span {
-    color: #ecf0f1;
-  }
-  
-  .empty-state {
-    background: linear-gradient(135deg, #34495e, #2c3e50);
-    border-color: #4a6572;
-  }
-  
-  .empty-state p {
-    color: #bdc3c7;
-  }
-  
-  .empty-state .hint {
-    color: #95a5a6;
-  }
-}
+
 
 /* High Contrast Mode */
 @media (prefers-contrast: high) {

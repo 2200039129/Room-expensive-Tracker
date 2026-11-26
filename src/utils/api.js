@@ -63,3 +63,51 @@ export const addSettlement = (settlementData) =>
     method: 'POST',
     body: JSON.stringify(settlementData),
   });
+
+// Invitations API
+export const fetchInvitations = () => apiRequest('/invitations');
+
+export const sendInvitation = (email) => 
+  apiRequest('/invitations', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+
+export const resendInvitation = (id) => 
+  apiRequest(`/invitations/${id}/resend`, {
+    method: 'POST',
+  });
+
+export const cancelInvitation = (id) => 
+  apiRequest(`/invitations/${id}`, {
+    method: 'DELETE',
+  });
+
+export const verifyInvitationToken = async (token) => {
+  const response = await fetch(`${API_URL}/invitations/verify/${token}`);
+  return await response.json();
+};
+
+export const acceptInvitation = (token) => 
+  apiRequest(`/invitations/accept/${token}`, {
+    method: 'POST',
+  });
+
+// Password Reset API
+export const forgotPassword = (email) => 
+  apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+
+export const verifyResetToken = async (token) => {
+  const response = await fetch(`${API_URL}/auth/verify-reset-token/${token}`);
+  return await response.json();
+};
+
+export const resetPassword = ({ token, password }) => 
+  apiRequest('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  });
+

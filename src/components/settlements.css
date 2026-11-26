@@ -115,29 +115,85 @@
 
 .search-box {
   position: relative;
-  max-width: 300px;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 15px;
 }
 
 .search-icon {
   position: absolute;
-  left: 12px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: #999;
+  color: #94a3b8;
+  font-size: 1.1rem;
+  pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 10px 15px 10px 40px;
-  border: 1px solid #ddd;
+  padding: 13px 45px 13px 48px;
+  border: 1.5px solid #e2e8f0;
   border-radius: 25px;
-  font-size: 0.9rem;
+  font-size: 1rem;
+  color: #1e293b;
+  background: #f8fafc;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
 }
 
 .search-input:focus {
   outline: none;
   border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.clear-search {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #e2e8f0;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.clear-search:hover {
+  background: #cbd5e1;
+  color: #1e293b;
+}
+
+.clear-all-filters {
+  margin-top: 14px;
+  padding: 8px 18px;
+  background: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clear-all-filters:hover {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
 }
 
 /* Settlements List */
@@ -151,11 +207,11 @@
 .list-header {
   display: grid;
   grid-template-columns: 1fr 1fr 0.8fr 0.8fr 0.8fr 1fr;
-  background: #f8f9fa;
+  background: #f1f5f9;
   padding: 15px 20px;
-  font-weight: 600;
-  color: #555;
-  border-bottom: 1px solid #eee;
+  font-weight: 700;
+  color: #1e293b;
+  border-bottom: 2px solid #e2e8f0;
 }
 
 .list-content {
@@ -194,35 +250,37 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #e9ecef;
+  background: #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  color: #495057;
+  font-weight: 700;
+  color: #1e293b;
   font-size: 14px;
 }
 
 .user-name {
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f172a;
 }
 
 .amount {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.1rem;
 }
 
 .pending-amount {
-  color: #f59e0b;
+  color: #d97706;
 }
 
 .completed-amount {
-  color: #10b981;
+  color: #059669;
 }
 
 .date {
-  color: #666;
+  color: #334155;
   font-size: 0.9rem;
+  font-weight: 500;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -324,11 +382,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 99999;
 }
 
 .modal-content {

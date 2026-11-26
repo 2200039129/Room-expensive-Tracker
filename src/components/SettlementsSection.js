@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { formatCurrency } from '../utils/currency';
+import { useCurrency } from '../context/CurrencyContext';
 import { FaHistory, FaExchangeAlt, FaSearch, FaCalendarAlt } from 'react-icons/fa';
 import './settlements.css';
 
@@ -13,6 +13,7 @@ const SettlementsSection = ({
   setActiveTab,
   viewMode = 'desktop'
 }) => {
+  const { currencySymbol, formatCurrency } = useCurrency();
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
   const [selectedSettlement, setSelectedSettlement] = useState(null);
@@ -20,17 +21,21 @@ const SettlementsSection = ({
 
   // Calculate pending settlements
   const pendingSettlements = useMemo(() => {
-    return paymentSuggestions.map(suggestion => ({
-      id: `pending-${suggestion.fromId}-${suggestion.toId}`,
-      fromId: suggestion.fromId,
-      toId: suggestion.toId,
-      fromName: suggestion.fromName,
-      toName: suggestion.toName,
-      amount: suggestion.amount,
-      status: 'pending',
-      date: new Date().toISOString().split('T')[0],
-      description: 'Pending settlement'
-    }));
+    return paymentSuggestions.map(suggestion => {
+      const fromId = suggestion.fromId || suggestion.from;
+      const toId = suggestion.toId || suggestion.to;
+      return {
+        id: `pending-${fromId}-${toId}`,
+        fromId: fromId,
+        toId: toId,
+        fromName: suggestion.fromName,
+        toName: suggestion.toName,
+        amount: suggestion.amount,
+        status: 'pending',
+        date: new Date().toISOString().split('T')[0],
+        description: 'Pending settlement'
+      };
+    });
   }, [paymentSuggestions]);
 
   // Calculate completed settlements
@@ -211,7 +216,7 @@ const SettlementsSection = ({
         
         <div className="stat-card">
           <div className="stat-icon amount">
-            <span className="currency">₹</span>
+            <span className="currency">{currencySymbol}</span>
           </div>
           <div className="stat-content">
             <h3>{formatCurrency(settlementStats.totalAmount)}</h3>
@@ -221,7 +226,7 @@ const SettlementsSection = ({
         
         <div className="stat-card">
           <div className="stat-icon outstanding">
-            <span className="currency">₹</span>
+            <span className="currency">{currencySymbol}</span>
           </div>
           <div className="stat-content">
             <h3>{formatCurrency(settlementStats.pendingAmount)}</h3>

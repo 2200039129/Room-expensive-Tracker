@@ -61,14 +61,24 @@ export const useApi = () => {
   }, []);
 
   const addRoommate = useCallback(async (name) => {
-    const result = await addRoommateApi(name);
+    const trimmed = (name || '').trim();
+    if (!trimmed) {
+      throw new Error('Please enter a roommate name');
+    }
+    const duplicate = roommates.find(
+      r => r.name && r.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      throw new Error(`A roommate named "${duplicate.name}" already exists`);
+    }
+    const result = await addRoommateApi(trimmed);
     if (result.success) {
       setRoommates(prev => [...prev, result.data]);
     } else {
       throw new Error(result.error || 'Failed to add roommate');
     }
     return result;
-  }, []);
+  }, [roommates]);
 
   const removeRoommate = useCallback(async (id) => {
     const result = await removeRoommateApi(id);

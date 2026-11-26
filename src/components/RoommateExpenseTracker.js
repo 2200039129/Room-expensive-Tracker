@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './res.css';
+import { API_URL } from '../constants/config';
 import RoommatesSection from './RoommatesSection';
 import ExpensesSection from './ExpensesSection';
 import SplitsSection from './SplitsSection';
 import SettlementsSection from './SettlementsSection';
 import HistorySection from './HistorySection';
 import SettlementModal from './SettlementModal';
+import InviteRoommateModal from './InviteRoommateModal';
+import UserProfileModal from './UserProfileModal';
 import Notification from './notifications';
 import { 
   generatePaymentSuggestions, 
@@ -24,7 +27,6 @@ import {
   //FaPlusCircle,
   FaUserPlus,
   FaChartPie,
-  FaRupeeSign,
   FaBell,
   FaHome,
   FaBars,
@@ -39,11 +41,13 @@ import {
   // FaPlus 
 } from 'react-icons/fa';
 
-const API_URL = 'https://newroomback-production-5945.up.railway.app/api';
 
+import { useCurrency } from '../context/CurrencyContext';
+import CurrencySelector from './CurrencySelector';
 
 const RoommateExpenseTracker = () => {
   const navigate = useNavigate();
+  const { currencySymbol, formatCurrency } = useCurrency();
   
   const [roommates, setRoommates] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -80,6 +84,9 @@ const RoommateExpenseTracker = () => {
     message: '', 
     type: 'success' 
   });
+
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [pendingInvites, setPendingInvites] = useState([]);
   
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -107,15 +114,32 @@ const RoommateExpenseTracker = () => {
       }
       const parsedUser = JSON.parse(savedUser);
       return {
+        id: parsedUser?.id,
         fullName: parsedUser?.fullName || 'User',
-        email: parsedUser?.email || 'user@example.com'
+        email: parsedUser?.email || 'user@example.com',
+        age: parsedUser?.age !== null && parsedUser?.age !== undefined ? parsedUser.age : '',
+        phone: parsedUser?.phone || '',
+        gender: parsedUser?.gender || '',
+        place: parsedUser?.place || ''
       };
     } catch (error) {
       console.error('Error parsing user from localStorage:', error);
       navigate('/login');
-      return { fullName: 'User', email: 'user@example.com' };
+      return { fullName: 'User', email: 'user@example.com', age: '', phone: '', gender: '', place: '' };
     }
   });
+
+  const [showUserProfileModal, setShowUserProfileModal] = useState(false);
+
+  // Helper to format user initials (e.g. "Akshay" -> "AK", "Akshay Kumar" -> "AK")
+  const getUserInitials = (name) => {
+    if (!name || !name.trim()) return 'AK';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.trim().slice(0, 2).toUpperCase();
+  };
 
   // Check mobile screen size
   useEffect(() => {
@@ -193,6 +217,8 @@ const RoommateExpenseTracker = () => {
           paid: 0,
           owes: 0,
           net: 0,
+          settledPaid: 0,
+          settledReceived: 0,
           roommateId: roommate.id,
           roommateName: roommate.name || `Roommate ${roommate.id}`
         };
@@ -210,6 +236,8 @@ const RoommateExpenseTracker = () => {
               paid: 0,
               owes: 0,
               net: 0,
+              settledPaid: 0,
+              settledReceived: 0,
               roommateId: roommateId,
               roommateName: split.roommateName || `Roommate ${roommateId}`
             };
@@ -219,6 +247,8 @@ const RoommateExpenseTracker = () => {
           splitsObject[roommateId].paid = parseFloat(split.paid) || 0;
           splitsObject[roommateId].owes = parseFloat(split.owes) || 0;
           splitsObject[roommateId].net = parseFloat(split.net) || 0;
+          splitsObject[roommateId].settledPaid = parseFloat(split.settledPaid) || 0;
+          splitsObject[roommateId].settledReceived = parseFloat(split.settledReceived) || 0;
           
           // Preserve roommate name if not set
           if (!splitsObject[roommateId].roommateName && split.roommateName) {
@@ -426,6 +456,39 @@ const RoommateExpenseTracker = () => {
         });
         setSplits(splitsObject);
       }
+
+      // Fetch pending invitations
+      try {
+        const invitesData = await apiRequest('/invitations');
+        if (invitesData && invitesData.success) {
+          setPendingInvites(invitesData.data || []);
+        }
+      } catch (inviteErr) {
+        console.warn('Could not fetch invitations:', inviteErr);
+      }
+
+      // Fetch fresh user profile details (age, phone, gender, place, name)
+      try {
+        const userRes = await apiRequest('/users/me');
+        if (userRes && userRes.success && userRes.data) {
+          setUser(prev => {
+            const updated = {
+              ...prev,
+              ...userRes.data,
+              fullName: userRes.data.fullName || prev?.fullName || 'User',
+              email: userRes.data.email || prev?.email || 'user@example.com',
+              age: userRes.data.age !== null && userRes.data.age !== undefined ? userRes.data.age : (prev?.age || ''),
+              phone: userRes.data.phone || prev?.phone || '',
+              gender: userRes.data.gender || prev?.gender || '',
+              place: userRes.data.place || prev?.place || ''
+            };
+            localStorage.setItem('user', JSON.stringify(updated));
+            return updated;
+          });
+        }
+      } catch (userErr) {
+        console.warn('Could not fetch user profile:', userErr);
+      }
     } catch (err) {
       console.error('Error fetching data:', err);
       setError(err.message);
@@ -442,6 +505,38 @@ const RoommateExpenseTracker = () => {
     fetchData(false);
   };
 
+  // Handle user profile update
+  const handleUpdateProfile = async (updatedFields) => {
+    try {
+      const res = await apiRequest('/users/profile', {
+        method: 'PUT',
+        body: JSON.stringify(updatedFields)
+      });
+
+      const updatedUser = {
+        ...user,
+        ...updatedFields,
+        ...(res && res.success && res.data ? res.data : {})
+      };
+
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      showNotification('Profile updated successfully!');
+      return { success: true };
+    } catch (err) {
+      console.warn('API profile update error, updating locally:', err);
+      // Fallback: update local storage so user data is persisted
+      const updatedUser = {
+        ...user,
+        ...updatedFields
+      };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      showNotification('Profile updated locally!');
+      return { success: true };
+    }
+  };
+
   // Initial data fetch
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -453,6 +548,7 @@ const RoommateExpenseTracker = () => {
     }
     
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Calculate stats when data changes
@@ -487,22 +583,32 @@ const RoommateExpenseTracker = () => {
   };
 
   const handleAddRoommate = async () => {
-    if (newRoommate.trim() === '') {
+    const trimmedName = newRoommate.trim();
+    if (trimmedName === '') {
       showNotification('Please enter a roommate name', 'error');
+      return;
+    }
+
+    // Check if a roommate with this name already exists (case-insensitive)
+    const duplicate = roommates.find(
+      r => r.name && r.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (duplicate) {
+      showNotification(`A roommate named "${duplicate.name}" already exists!`, 'error');
       return;
     }
     
     try {
-      const result = await addRoommateApi(newRoommate);
+      const result = await addRoommateApi(trimmedName);
       if (result.success) {
         const newRoommateData = {
           id: result.data?.id || Date.now(),
-          name: result.data?.name || newRoommate,
+          name: result.data?.name || trimmedName,
           ...result.data
         };
         setRoommates(prev => [...prev, newRoommateData]);
         setNewRoommate('');
-        showNotification(`${newRoommate} added successfully!`);
+        showNotification(`${trimmedName} added successfully!`);
         // Refresh splits after adding roommate
         fetchData(false);
       } else {
@@ -510,6 +616,79 @@ const RoommateExpenseTracker = () => {
       }
     } catch (err) {
       showNotification(err.message, 'error');
+    }
+  };
+
+  const handleInviteRoommate = async (inviteEmail) => {
+    try {
+      const res = await apiRequest('/invitations', {
+        method: 'POST',
+        body: JSON.stringify({ email: inviteEmail })
+      });
+      if (res.success) {
+        setPendingInvites(prev => [res.data, ...prev.filter(i => i.email.toLowerCase() !== inviteEmail.toLowerCase())]);
+        if (res.emailSent) {
+          showNotification(`Invitation sent to ${inviteEmail}!`);
+        } else {
+          showNotification('Invitation created! Copy link to share directly.', 'info');
+        }
+        return res;
+      } else {
+        throw new Error(res.error || 'Failed to send invitation');
+      }
+    } catch (err) {
+      showNotification(err.message || 'Failed to send invitation', 'error');
+      throw err;
+    }
+  };
+
+  const handleResendInvite = async (inviteId) => {
+    try {
+      const res = await apiRequest(`/invitations/${inviteId}/resend`, {
+        method: 'POST'
+      });
+      if (res.success) {
+        showNotification(res.message || 'Invitation resent successfully!');
+        const invitesData = await apiRequest('/invitations');
+        if (invitesData && invitesData.success) {
+          setPendingInvites(invitesData.data || []);
+        }
+        return res;
+      } else {
+        throw new Error(res.error || 'Failed to resend invitation');
+      }
+    } catch (err) {
+      showNotification(err.message || 'Failed to resend invitation', 'error');
+      throw err;
+    }
+  };
+
+  const handleCancelInvite = async (inviteId) => {
+    try {
+      const res = await apiRequest(`/invitations/${inviteId}`, {
+        method: 'DELETE'
+      });
+      if (res.success) {
+        setPendingInvites(prev => prev.filter(inv => inv.id !== inviteId));
+        showNotification('Invitation cancelled.', 'info');
+      } else {
+        throw new Error(res.error || 'Failed to cancel invitation');
+      }
+    } catch (err) {
+      showNotification(err.message || 'Failed to cancel invitation', 'error');
+      throw err;
+    }
+  };
+
+  const handleOpenInviteModal = async () => {
+    setShowInviteModal(true);
+    try {
+      const invitesData = await apiRequest('/invitations');
+      if (invitesData && invitesData.success) {
+        setPendingInvites(invitesData.data || []);
+      }
+    } catch (e) {
+      console.warn('Error fetching latest invitations:', e);
     }
   };
 
@@ -595,6 +774,61 @@ const RoommateExpenseTracker = () => {
     }
   };
 
+  const handleDeleteExpense = async (expenseId) => {
+    try {
+      const expenseToDelete = expenses.find(e => e.id === expenseId);
+      const expenseName = expenseToDelete?.description || 'Expense';
+      
+      const res = await apiRequest(`/expenses/${expenseId}`, {
+        method: 'DELETE'
+      });
+      
+      if (res && res.success) {
+        setExpenses(prev => prev.filter(e => e.id !== expenseId));
+        showNotification(`Expense "${expenseName}" deleted successfully!`, 'info');
+        // Refresh fresh data and recalculate splits
+        fetchData(false);
+      } else {
+        throw new Error(res?.error || 'Failed to delete expense');
+      }
+    } catch (err) {
+      console.error('Error deleting expense:', err);
+      showNotification(err.message || 'Failed to delete expense', 'error');
+    }
+  };
+
+  const handleDeleteAllExpenses = async () => {
+    if (!expenses || expenses.length === 0) {
+      showNotification('No expenses to delete.', 'info');
+      return;
+    }
+    
+    const count = expenses.length;
+    const confirmMessage = `Are you sure you want to delete ALL ${count} expense${count === 1 ? '' : 's'} at once?\n\nThis will reset your Total Expenses and all roommate balances to zero.\nThis action cannot be undone.`;
+    
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+    
+    try {
+      const res = await apiRequest('/expenses', {
+        method: 'DELETE'
+      });
+      
+      if (res && res.success) {
+        setExpenses([]);
+        showNotification(`All ${count} expenses were deleted successfully!`, 'info');
+        // Refresh fresh data and recalculate splits & stats
+        fetchData(false);
+      } else {
+        throw new Error(res?.error || 'Failed to delete all expenses');
+      }
+    } catch (err) {
+      console.error('Error deleting all expenses:', err);
+      showNotification(err.message || 'Failed to delete all expenses', 'error');
+    }
+  };
+
   const handleAddSettlement = async () => {
     if (!currentSettlement.fromId || !currentSettlement.toId || !currentSettlement.amount || isNaN(parseFloat(currentSettlement.amount))) {
       showNotification('Please fill all settlement details', 'error');
@@ -615,7 +849,10 @@ const RoommateExpenseTracker = () => {
       });
       
       if (result.success) {
-        setSettlements(prev => [...prev, result.data]);
+        setSettlements(prev => {
+          const exists = prev.some(s => s.id === result.data.id);
+          return exists ? prev : [...prev, result.data];
+        });
         setShowSettleModal(false);
         showNotification('Settlement recorded successfully!');
         
@@ -637,17 +874,18 @@ const RoommateExpenseTracker = () => {
     }
   };
 
-  const handleOpenSettleModal = (fromId, toId) => {
+  const handleOpenSettleModal = (fromId, toId, fromName, toName, amount) => {
     setCurrentSettlement({
       fromId: fromId || '',
       toId: toId || '',
-      amount: '',
+      amount: amount !== undefined && amount !== null ? amount.toString() : '',
       date: new Date().toISOString().split('T')[0]
     });
     setShowSettleModal(true);
   };
 
   const handleLogout = () => {
+    setUser(null);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
@@ -731,17 +969,34 @@ const RoommateExpenseTracker = () => {
           </button>
         </div>
         
-        <div className="user-profile">
+        <div 
+          className="user-profile"
+          onClick={() => setShowUserProfileModal(true)}
+          title="Click to view & edit your profile"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setShowUserProfileModal(true);
+            }
+          }}
+        >
           {user && (
             <>
-              <div className="avatar">
-                {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
+              <div className="avatar" title="Click to view profile">
+                {getUserInitials(user.fullName)}
               </div>
               {!sidebarCollapsed && (
-                <div className="user-details">
-                  <h3>{user.fullName}</h3>
-                  <p className="user-email">{user.email}</p>
-                </div>
+                <>
+                  <div className="user-details">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                      <h3>{user.fullName}</h3>
+                      <span className="profile-view-badge">View</span>
+                    </div>
+                    <p className="user-email">{user.email}</p>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -796,26 +1051,23 @@ const RoommateExpenseTracker = () => {
               </div>
             </div>
             <div className="stat-item">
-              <FaRupeeSign className="stat-icon" />
+              <span className="stat-icon" style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                {currencySymbol}
+              </span>
               <div>
-                <span className="stat-value">₹{stats.totalExpenses.toLocaleString()}</span>
+                <span className="stat-value">{formatCurrency(stats.totalExpenses)}</span>
                 <span className="stat-label">Total Expenses</span>
               </div>
             </div>
             <div className="stat-item">
               <FaChartPie className="stat-icon" />
               <div>
-                <span className="stat-value">₹{stats.outstandingBalance.toLocaleString()}</span>
+                <span className="stat-value">{formatCurrency(stats.outstandingBalance)}</span>
                 <span className="stat-label">Outstanding</span>
               </div>
             </div>
           </div>
         )}
-        
-        <button className="logout-btn" onClick={handleLogout}>
-          <FaSignOutAlt className="logout-icon" />
-          {!sidebarCollapsed && <span>Logout</span>}
-        </button>
       </div>
       
       {/* Main Content */}
@@ -839,6 +1091,9 @@ const RoommateExpenseTracker = () => {
             </h1>
             
             <div className="header-actions">
+              {/* Currency Selector */}
+              <CurrencySelector />
+
               {/* View Mode Toggle - Visible on desktop */}
               {!mobileView && (
                 <button 
@@ -864,6 +1119,15 @@ const RoommateExpenseTracker = () => {
               <button className="btn-icon">
                 <FaBell />
               </button>
+              
+              <button 
+                className="header-logout-btn" 
+                onClick={handleLogout}
+                title="Sign out of account"
+              >
+                <FaSignOutAlt />
+                <span>Logout</span>
+              </button>
             </div>
           </div>
         </header>
@@ -888,19 +1152,21 @@ const RoommateExpenseTracker = () => {
                   <p>Active Roommates</p>
                   <div className="stat-analysis">
                     <span className="analysis-label">Average per person:</span>
-                    <span className="analysis-value">₹{stats.averageExpense.toFixed(2)}</span>
+                    <span className="analysis-value">{formatCurrency(stats.averageExpense)}</span>
                   </div>
                 </div>
               </div>
               
               <div className="stat-card green">
-                <FaRupeeSign className="stat-card-icon" />
+                <span className="stat-card-icon" style={{ fontWeight: 700, alignItems: 'center', justifyContent: 'center' }}>
+                  {currencySymbol}
+                </span>
                 <div className="stat-card-content">
-                  <h3>₹{stats.totalExpenses.toLocaleString()}</h3>
+                  <h3>{formatCurrency(stats.totalExpenses)}</h3>
                   <p>Total Expenses</p>
                   <div className="stat-analysis">
                     <span className="analysis-label">Highest expense:</span>
-                    <span className="analysis-value">₹{stats.highestExpense.toLocaleString()}</span>
+                    <span className="analysis-value">{formatCurrency(stats.highestExpense)}</span>
                   </div>
                 </div>
               </div>
@@ -908,7 +1174,7 @@ const RoommateExpenseTracker = () => {
               <div className="stat-card orange">
                 <FaChartPie className="stat-card-icon" />
                 <div className="stat-card-content">
-                  <h3>₹{stats.totalSettlements.toLocaleString()}</h3>
+                  <h3>{formatCurrency(stats.totalSettlements)}</h3>
                   <p>Settlements Made</p>
                   <div className="stat-analysis">
                     <span className="analysis-label">Recent activity:</span>
@@ -920,7 +1186,7 @@ const RoommateExpenseTracker = () => {
               <div className="stat-card red">
                 <FaBalanceScale className="stat-card-icon" />
                 <div className="stat-card-content">
-                  <h3>₹{stats.outstandingBalance.toLocaleString()}</h3>
+                  <h3>{formatCurrency(stats.outstandingBalance)}</h3>
                   <p>Outstanding Balance</p>
                   <div className="stat-analysis">
                     <span className="analysis-label">To settle:</span>
@@ -943,10 +1209,10 @@ const RoommateExpenseTracker = () => {
               
               <div className="stat-card-mobile green">
                 <div className="mobile-stat-header">
-                  <FaRupeeSign />
+                  <span style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1 }}>{currencySymbol}</span>
                   <span>Expenses</span>
                 </div>
-                <div className="mobile-stat-value">₹{stats.totalExpenses.toLocaleString()}</div>
+                <div className="mobile-stat-value">{formatCurrency(stats.totalExpenses)}</div>
                 <div className="mobile-stat-label">Total</div>
               </div>
               
@@ -955,7 +1221,7 @@ const RoommateExpenseTracker = () => {
                   <FaChartPie />
                   <span>Settlements</span>
                 </div>
-                <div className="mobile-stat-value">₹{stats.totalSettlements.toLocaleString()}</div>
+                <div className="mobile-stat-value">{formatCurrency(stats.totalSettlements)}</div>
                 <div className="mobile-stat-label">Made</div>
               </div>
               
@@ -964,7 +1230,7 @@ const RoommateExpenseTracker = () => {
                   <FaBalanceScale />
                   <span>Balance</span>
                 </div>
-                <div className="mobile-stat-value">₹{stats.outstandingBalance.toLocaleString()}</div>
+                <div className="mobile-stat-value">{formatCurrency(stats.outstandingBalance)}</div>
                 <div className="mobile-stat-label">Outstanding</div>
               </div>
             </div>
@@ -998,6 +1264,7 @@ const RoommateExpenseTracker = () => {
               setNewRoommate={setNewRoommate}
               onAddRoommate={handleAddRoommate}
               onRemoveRoommate={handleRemoveRoommate}
+              onOpenInviteModal={handleOpenInviteModal}
               viewMode={viewMode}
             />
           )}
@@ -1010,6 +1277,9 @@ const RoommateExpenseTracker = () => {
               onAddExpense={handleAddExpense}
               setActiveTab={setActiveTab}
               viewMode={viewMode}
+              expenses={expenses}
+              onDeleteExpense={handleDeleteExpense}
+              onDeleteAllExpenses={handleDeleteAllExpenses}
             />
           )}
           
@@ -1051,49 +1321,90 @@ const RoommateExpenseTracker = () => {
               setSortOrder={setSortOrder}
               setActiveTab={setActiveTab}
               viewMode={viewMode}
+              onDeleteExpense={handleDeleteExpense}
+              onDeleteAllExpenses={handleDeleteAllExpenses}
             />
           )}
         </div>
         
-        {/* Quick Action Buttons */}
-        <div className="quick-actions">
-          <button 
-            className="quick-action-btn"
-            onClick={() => handleTabChange('expenses')}
-            title="Add Expense"
-          >
-            <FaReceipt />
-          </button>
-          <button 
-            className="quick-action-btn"
-            onClick={() => handleTabChange('roommates')}
-            title="Add Roommate"
-          >
-            <FaUserPlus />
-          </button>
-          <button 
-            className="quick-action-btn"
-            onClick={() => handleTabChange('splits')}
-            title="View Balances"
-          >
-            <FaBalanceScale />
-          </button>
-          <button 
-            className="quick-action-btn"
-            onClick={() => handleTabChange('settlements')}
-            title="Settlements"
-          >
-            <FaExchangeAlt />
-          </button>
-          <button 
-            className="quick-action-btn"
-            onClick={handleRefresh}
-            title="Refresh Data"
-          >
-            <FaSync className={isRefreshing ? 'spin' : ''} />
-          </button>
-        </div>
+        {/* Floating Bottom-Center Quick Actions Dock */}
+        {!showSettleModal && (
+          <div className="quick-actions" role="toolbar" aria-label="Quick Actions">
+            <button 
+              className={`quick-action-btn ${activeTab === 'expenses' ? 'active' : ''}`}
+              onClick={() => handleTabChange('expenses')}
+              title="Add Expense"
+            >
+              <FaReceipt />
+            </button>
+            <button 
+              className={`quick-action-btn ${activeTab === 'roommates' ? 'active' : ''}`}
+              onClick={() => handleTabChange('roommates')}
+              title="Roommates"
+            >
+              <FaUserPlus />
+            </button>
+            <button 
+              className={`quick-action-btn ${activeTab === 'splits' ? 'active' : ''}`}
+              onClick={() => handleTabChange('splits')}
+              title="Balances & Splits"
+            >
+              <FaBalanceScale />
+            </button>
+            <button 
+              className={`quick-action-btn ${activeTab === 'settlements' ? 'active' : ''}`}
+              onClick={() => handleTabChange('settlements')}
+              title="Settlements"
+            >
+              <FaExchangeAlt />
+            </button>
+            <button 
+              className="quick-action-btn"
+              onClick={handleRefresh}
+              title="Refresh Data"
+            >
+              <FaSync className={isRefreshing ? 'spin' : ''} />
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Record and Confirm Payment Modal */}
+      <SettlementModal
+        show={showSettleModal}
+        onClose={() => setShowSettleModal(false)}
+        currentSettlement={currentSettlement}
+        setCurrentSettlement={setCurrentSettlement}
+        roommates={roommates}
+        onAddSettlement={handleAddSettlement}
+      />
+
+      {/* Invite Roommate Modal */}
+      <InviteRoommateModal
+        show={showInviteModal}
+        onClose={() => setShowInviteModal(false)}
+        onInvite={handleInviteRoommate}
+        pendingInvites={pendingInvites}
+        onResendInvite={handleResendInvite}
+        onCancelInvite={handleCancelInvite}
+        userRole="owner"
+        currentUserEmail={user?.email || ''}
+        roommates={roommates}
+      />
+
+      {/* User Profile Details & Edit Modal */}
+      <UserProfileModal
+        show={showUserProfileModal}
+        onClose={() => setShowUserProfileModal(false)}
+        user={user}
+        onUpdateProfile={handleUpdateProfile}
+      />
+
+      {/* System Toast Notifications */}
+      <Notification
+        notification={notification}
+        onClose={() => setNotification(prev => ({ ...prev, show: false }))}
+      />
     </div>
 
 

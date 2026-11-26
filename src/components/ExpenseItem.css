@@ -1,0 +1,276 @@
+/* ==================== EXPENSE ITEM CARD ==================== */
+.expense-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #0f172a;
+}
+
+.expense-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.expense-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.expense-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.expense-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+  color: #4f46e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  border: 1px solid #dbeafe;
+}
+
+.expense-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.expense-description {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.expense-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.825rem;
+}
+
+.expense-date-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.775rem;
+}
+
+.paid-by-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.payer-highlight {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.meta-icon {
+  font-size: 0.75rem;
+  color: #6366f1;
+}
+
+.expense-top-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.expense-amount-badge {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.08);
+}
+
+.btn-delete-expense {
+  background: #fef2f2;
+  color: #ef4444;
+  border: 1.5px solid #fee2e2;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+
+.btn-delete-expense:hover {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);
+}
+
+.expense-card-divider {
+  height: 1px;
+  background: #f1f5f9;
+  width: 100%;
+}
+
+.expense-split-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+}
+
+.split-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.825rem;
+  color: #475569;
+  flex: 1;
+  min-width: 200px;
+}
+
+.split-icon {
+  color: #8b5cf6;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.split-label {
+  font-weight: 600;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.split-names {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.split-share-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef2ff;
+  border: 1px solid #e0e7ff;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 0.775rem;
+  white-space: nowrap;
+}
+
+.split-count-tag {
+  color: #6366f1;
+  font-weight: 600;
+}
+
+.split-per-person {
+  color: #3730a3;
+  font-weight: 700;
+}
+
+/* Fallback styles for legacy classes */
+.expense-date {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.expense-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expense-payment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.paid-by {
+  font-size: 0.875rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.expense-card .amount {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #047857;
+}
+
+.expense-split {
+  font-size: 0.825rem;
+  color: #475569;
+  background: #f8fafc;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.split-count {
+  font-weight: 600;
+  color: #4338ca;
+  margin-left: 6px;
+}
+
+@media (max-width: 600px) {
+  .expense-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .expense-amount-badge {
+    align-self: flex-start;
+  }
+
+  .expense-split-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

@@ -5,6 +5,10 @@ import SignupPage from './components/SignupPage';
 import RoommateExpenseTracker from './components/RoommateExpenseTracker';
 import HomePage from './components/Homepage';
 import AcceptInvitationPage from './components/AcceptInvitationPage';
+import ForgotPasswordPage from './components/ForgotPasswordPage';
+import ResetPasswordPage from './components/ResetPasswordPage';
+
+import { CurrencyProvider } from './context/CurrencyContext';
 
 // Updated PrivateRoute for React Router v6
 const PrivateRoute = ({ children }) => {
@@ -18,10 +22,16 @@ const PrivateRoute = ({ children }) => {
   return children;
 };
 
-// Public route - redirect to dashboard if already logged in
+// Public route - redirect to dashboard if already logged in unless accepting invitation
 const PublicRoute = ({ children }) => {
   const token = localStorage.getItem('token');
   const user = localStorage.getItem('user');
+  const searchParams = new URLSearchParams(window.location.search);
+  
+  // If an invitation redirect or prefilled email is provided, allow access
+  if (searchParams.get('redirect') || searchParams.get('email')) {
+    return children;
+  }
   
   if (token && user) {
     return <Navigate to="/dashboard" replace />;
@@ -32,7 +42,8 @@ const PublicRoute = ({ children }) => {
 
 function App() {
   return (
-    <BrowserRouter>
+    <CurrencyProvider>
+      <BrowserRouter>
       <Routes>
         {/* Public routes - accessible without authentication */}
         <Route 
@@ -59,6 +70,22 @@ function App() {
             </PublicRoute>
           }
         />
+        <Route 
+          path="/forgot-password" 
+          element={
+            <PublicRoute>
+              <ForgotPasswordPage />
+            </PublicRoute>
+          } 
+        />
+        <Route 
+          path="/reset-password/:token" 
+          element={
+            <PublicRoute>
+              <ResetPasswordPage />
+            </PublicRoute>
+          } 
+        />
         
         {/* Protected route - requires authentication */}
         <Route 
@@ -75,6 +102,7 @@ function App() {
         <Route path="*" element={<Navigate to="/homepage" replace />} />
       </Routes>
     </BrowserRouter>
+    </CurrencyProvider>
   );
 }
 

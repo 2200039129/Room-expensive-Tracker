@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import './WelcomeModal.css';
-import { FaCheckCircle, FaUsers, FaArrowRight, FaRupeeSign, FaBalanceScale, FaTimes } from 'react-icons/fa';
+import { FaCheckCircle, FaUsers, FaArrowRight, FaBalanceScale, FaTimes } from 'react-icons/fa';
 
 const WelcomeModal = ({ show, onClose, roommatesCount = 0, groupId = null }) => {
+  const { currencySymbol, formatCurrency } = useCurrency();
   const [hasBeenShown, setHasBeenShown] = useState(false);
 
   // Check if modal has been shown for this specific group/session
@@ -91,9 +93,11 @@ const WelcomeModal = ({ show, onClose, roommatesCount = 0, groupId = null }) => 
               </div>
             </div>
             <div className="welcome-stat">
-              <FaRupeeSign className="stat-icon" />
+              <span className="stat-icon" style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                {currencySymbol}
+              </span>
               <div>
-                <h4>₹0</h4>
+                <h4>{formatCurrency(0)}</h4>
                 <p>Start tracking expenses</p>
               </div>
             </div>

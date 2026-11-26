@@ -11,8 +11,10 @@ import {
   FaCrown,
   FaUser,
   FaSync,
-  FaInfoCircle
+  FaInfoCircle,
+  FaLink
 } from 'react-icons/fa';
+import './InviteRoommateModal.css';
 
 const InviteRoommateModal = ({ 
   show, 
@@ -31,6 +33,8 @@ const InviteRoommateModal = ({
   const [success, setSuccess] = useState('');
   const [showResendSuccess, setShowResendSuccess] = useState(false);
   const [resendEmail, setResendEmail] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
+  const [latestCreatedInvite, setLatestCreatedInvite] = useState(null);
 
   useEffect(() => {
     if (show) {
@@ -38,6 +42,8 @@ const InviteRoommateModal = ({
       setError('');
       setSuccess('');
       setShowResendSuccess(false);
+      setCopiedId(null);
+      setLatestCreatedInvite(null);
     }
   }, [show]);
 
@@ -56,7 +62,8 @@ const InviteRoommateModal = ({
     
     // Check if already a roommate
     const isAlreadyRoommate = roommates.some(roommate => 
-      roommate.email?.toLowerCase() === email.toLowerCase()
+      roommate.email?.toLowerCase() === email.toLowerCase() ||
+      roommate.name?.toLowerCase() === email.toLowerCase()
     );
     
     if (isAlreadyRoommate) {
@@ -66,11 +73,12 @@ const InviteRoommateModal = ({
     
     // Check for duplicate pending invites
     const duplicate = pendingInvites.find(invite => 
-      invite.email.toLowerCase() === email.toLowerCase()
+      invite.email.toLowerCase() === email.toLowerCase() && invite.status !== 'expired' && invite.status !== 'cancelled'
     );
     
     if (duplicate) {
-      setError('An invitation has already been sent to this email address');
+      setError('An active invitation has already been sent to this email address. You can copy the link directly below.');
+      setLatestCreatedInvite(duplicate);
       return;
     }
     
@@ -79,15 +87,16 @@ const InviteRoommateModal = ({
     setSuccess('');
     
     try {
-      await onInvite(email);
-      setSuccess(`Invitation sent successfully to ${email}`);
+      const result = await onInvite(email);
+      if (result && result.data) {
+        setLatestCreatedInvite(result.data);
+      }
+      if (result && result.emailSent === false) {
+        setSuccess(`Invitation created! Direct link ready below.`);
+      } else {
+        setSuccess(`Invitation sent successfully to ${email}`);
+      }
       setEmail('');
-      
-      // Clear success message after 3 seconds
-      setTimeout(() => {
-        setSuccess('');
-        onClose();
-      }, 3000);
     } catch (err) {
       setError(err.message || 'Failed to send invitation');
     } finally {
@@ -98,14 +107,17 @@ const InviteRoommateModal = ({
   const handleResend = async (inviteId, inviteEmail) => {
     setResendEmail(inviteEmail);
     try {
-      await onResendInvite(inviteId);
+      const res = await onResendInvite(inviteId);
+      if (res && res.data) {
+        setLatestCreatedInvite(res.data);
+      }
       setShowResendSuccess(true);
       setResendEmail(inviteEmail);
       
       setTimeout(() => {
         setShowResendSuccess(false);
         setResendEmail('');
-      }, 3000);
+      }, 4000);
     } catch (err) {
       setError(`Failed to resend: ${err.message}`);
     }
@@ -121,13 +133,61 @@ const InviteRoommateModal = ({
     }
   };
 
+  const handleCopyLink = async (invite) => {
+    let link = invite.invitationLink;
+    if (!link && invite.token) {
+      link = `${window.location.origin}/accept-invitation/${invite.token}`;
+    }
+    
+    // Safety check: ensure token exists and is not 'undefined'
+    if (!link || link.includes('/undefined')) {
+      if (invite.id) {
+        try {
+          const res = await onResendInvite(invite.id);
+          if (res && res.invitationLink) {
+            link = res.invitationLink;
+          } else if (res && res.token) {
+            link = `${window.location.origin}/accept-invitation/${res.token}`;
+          }
+        } catch (e) {
+          setError('Could not generate a valid link. Please click "Resend" to renew.');
+          return;
+        }
+      }
+    }
+
+    if (!link || link.includes('/undefined')) {
+      setError('Please click "Resend" to generate an active invitation link.');
+      return;
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = link;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      setCopiedId(invite.id);
+      setTimeout(() => setCopiedId(null), 3000);
+    } catch (err) {
+      console.error('Failed to copy link:', err);
+    }
+  };
+
   const validateEmail = (email) => {
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return re.test(email);
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) return 'Recently';
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Recently';
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -137,17 +197,19 @@ const InviteRoommateModal = ({
   };
 
   const getDaysLeft = (expiryDate) => {
+    if (!expiryDate) return 7;
     const now = new Date();
     const expiry = new Date(expiryDate);
+    if (isNaN(expiry.getTime())) return 7;
     const diffTime = expiry - now;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays > 0 ? diffDays : 0;
   };
 
   const getStatusColor = (daysLeft) => {
-    if (daysLeft > 3) return '#4CAF50'; // Green
-    if (daysLeft > 1) return '#FF9800'; // Orange
-    return '#f44336'; // Red
+    if (daysLeft > 3) return '#10b981'; // Green
+    if (daysLeft > 1) return '#f59e0b'; // Orange
+    return '#ef4444'; // Red
   };
 
   if (!show) return null;
@@ -176,26 +238,24 @@ const InviteRoommateModal = ({
               )}
             </div>
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <button className="modal-close" onClick={onClose} aria-label="Close modal">
             <FaTimes />
           </button>
         </div>
-        
+
         {userRole === 'owner' ? (
           <>
-            {/* Invite Form for Owners */}
+            {/* Invite Form */}
             <form onSubmit={handleSubmit} className="invite-form">
               <div className="form-group">
-                <label htmlFor="email">
-                  <FaEnvelope /> Email Address
-                </label>
+                <label htmlFor="roommate-email">Roommate's Email Address</label>
                 <input
+                  id="roommate-email"
                   type="email"
-                  id="email"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
-                    setError('');
+                    if (error) setError('');
                   }}
                   placeholder="roommate@example.com"
                   required
@@ -204,8 +264,8 @@ const InviteRoommateModal = ({
                   className={error ? 'error' : ''}
                 />
                 <p className="form-hint">
-                  <FaInfoCircle /> An invitation link will be sent to this email. 
-                  The recipient will have 7 days to accept.
+                  <FaInfoCircle /> An invitation link will be generated. 
+                  The recipient has 7 days to join.
                 </p>
               </div>
               
@@ -223,13 +283,43 @@ const InviteRoommateModal = ({
               
               {showResendSuccess && (
                 <div className="alert info">
-                  <FaCheckCircle /> Invitation resent to {resendEmail}
+                  <FaCheckCircle /> Invitation renewed & resent for {resendEmail}
+                </div>
+              )}
+
+              {latestCreatedInvite && (
+                <div className="newly-created-card">
+                  <div className="newly-created-header">
+                    <FaCheckCircle className="text-success" />
+                    <strong>Invite Link Ready for {latestCreatedInvite.email}:</strong>
+                  </div>
+                  <div className="newly-created-link-box">
+                    <input 
+                      type="text" 
+                      readOnly 
+                      value={latestCreatedInvite.invitationLink || `${window.location.origin}/accept-invitation/${latestCreatedInvite.token}`}
+                      className="link-input"
+                      onClick={(e) => e.target.select()}
+                    />
+                    <button 
+                      type="button" 
+                      className={`btn-copy-action ${copiedId === latestCreatedInvite.id ? 'copied' : ''}`}
+                      onClick={() => handleCopyLink(latestCreatedInvite)}
+                    >
+                      <FaLink /> {copiedId === latestCreatedInvite.id ? 'Copied!' : 'Copy Link'}
+                    </button>
+                  </div>
+                  {!latestCreatedInvite.emailSent && (
+                    <small className="email-note">
+                      ⚠️ Note: Automated email delivery failed (Google App Password not authenticated). Share this direct link with your roommate.
+                    </small>
+                  )}
                 </div>
               )}
               
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
-                  Cancel
+                  Close
                 </button>
                 <button type="submit" className="btn-primary" disabled={loading || !email.trim()}>
                   {loading ? (
@@ -253,18 +343,20 @@ const InviteRoommateModal = ({
                 </div>
                 <div className="invites-list">
                   {pendingInvites.map(invite => {
-                    const daysLeft = getDaysLeft(invite.expires_at);
-                    const isExpiringSoon = daysLeft <= 2;
-                    const isExpired = daysLeft === 0;
+                    const createdAt = invite.createdAt || invite.created_at || invite.sentAt;
+                    const expiresAt = invite.expiresAt || invite.expires_at;
+                    const daysLeft = getDaysLeft(expiresAt);
+                    const isAccepted = invite.status === 'accepted' || Boolean(invite.user_id);
+                    const isExpired = !isAccepted && (invite.status === 'expired' || daysLeft === 0);
                     
                     return (
-                      <div key={invite.id} className={`invite-item ${isExpired ? 'expired' : ''}`}>
+                      <div key={invite.id || invite.token} className={`invite-item ${isExpired ? 'expired' : ''} ${isAccepted ? 'accepted' : ''}`}>
                         <div className="invite-main">
                           <div className="invite-email">
                             <FaEnvelope className="invite-icon" />
                             <div className="email-details">
                               <span className="email-address">{invite.email}</span>
-                              {invite.user_id && (
+                              {isAccepted && (
                                 <span className="accepted-badge">
                                   <FaCheckCircle /> Accepted
                                 </span>
@@ -273,36 +365,61 @@ const InviteRoommateModal = ({
                           </div>
                           <div className="invite-meta">
                             <span className="invite-date">
-                              Sent: {formatDate(invite.created_at)}
+                              Sent: {formatDate(createdAt)}
                             </span>
-                            <span 
-                              className="invite-expiry"
-                              style={{ color: getStatusColor(daysLeft) }}
-                            >
-                              {isExpired ? 'Expired' : `${daysLeft} days left`}
-                            </span>
+                            {!isAccepted && (
+                              <span 
+                                className="invite-expiry"
+                                style={{ color: getStatusColor(daysLeft) }}
+                              >
+                                {isExpired ? 'Expired' : `${daysLeft} days left`}
+                              </span>
+                            )}
                           </div>
                         </div>
-                        {!isExpired && (
-                          <div className="invite-actions">
+
+                        <div className="invite-actions">
+                          {!isAccepted && (
                             <button 
-                              className="btn-icon btn-resend"
+                              type="button"
+                              className={`invite-action-btn btn-copy-link ${copiedId === invite.id ? 'copied' : ''}`}
+                              onClick={() => handleCopyLink(invite)}
+                              title="Copy invitation link to share directly"
+                            >
+                              {copiedId === invite.id ? (
+                                <>
+                                  <FaCheckCircle /> Copied!
+                                </>
+                              ) : (
+                                <>
+                                  <FaLink /> Copy Link
+                                </>
+                              )}
+                            </button>
+                          )}
+                          {!isExpired && !isAccepted && (
+                            <button 
+                              type="button"
+                              className="invite-action-btn btn-resend"
                               onClick={() => handleResend(invite.id, invite.email)}
-                              title="Resend invitation"
+                              title="Resend / Renew invitation"
                               disabled={loading}
                             >
                               <FaSync /> Resend
                             </button>
+                          )}
+                          {!isAccepted && (
                             <button 
-                              className="btn-icon btn-cancel"
+                              type="button"
+                              className="invite-action-btn btn-cancel"
                               onClick={() => handleCancel(invite.id, invite.email)}
                               title="Cancel invitation"
                               disabled={loading}
                             >
                               <FaTimes /> Cancel
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -313,7 +430,7 @@ const InviteRoommateModal = ({
                 <div className="empty-state">
                   <FaEnvelope className="empty-icon" />
                   <h4>No Pending Invitations</h4>
-                  <p>Invitations you send will appear here</p>
+                  <p>Invitations you create will appear here with direct sharing links</p>
                 </div>
               </div>
             )}
@@ -322,11 +439,11 @@ const InviteRoommateModal = ({
             <div className="invite-help">
               <h5><FaInfoCircle /> How it works:</h5>
               <ul>
-                <li>Invitees receive an email with a secure link</li>
-                <li>They must create an account (if new) or login</li>
-                <li>After accepting, they'll appear in your roommates list</li>
-                <li>Invitations expire in 7 days</li>
-                <li>You can resend or cancel invitations at any time</li>
+                <li>Invitees receive an email or you can share the direct secure link</li>
+                <li>They create an account (if new) or log in</li>
+                <li>Upon accepting, they are automatically added to your roommates group</li>
+                <li>Invitations remain valid for 7 days</li>
+                <li>You can copy link, resend, or cancel invitations anytime</li>
               </ul>
             </div>
           </>

@@ -17,17 +17,41 @@ import {
   FiHeart
 } from 'react-icons/fi';
 import './SignupPage.css';
+import { API_URL } from '../constants/config';
 
 const SignupPage = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
+
+  const [formData, setFormData] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      fullName: '',
+      email: params.get('email') || '',
+      password: '',
+      confirmPassword: '',
+    };
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryEmail = params.get('email');
+    if (queryEmail) {
+      setFormData(prev => ({ ...prev, email: queryEmail }));
+      // Clear any existing host session so the new roommate can register cleanly
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    } else {
+      const token = localStorage.getItem('token');
+      const user = localStorage.getItem('user');
+      if (token && user) {
+        const redirect = params.get('redirect') || localStorage.getItem('pendingInviteRedirect') || '/dashboard';
+        if (localStorage.getItem('pendingInviteRedirect')) localStorage.removeItem('pendingInviteRedirect');
+        navigate(redirect);
+      }
+    }
+  }, [navigate]);
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -61,7 +85,7 @@ const SignupPage = () => {
     setError('');
     
     try {
-      const backendResponse = await fetch('https://newroomback-production-5945.up.railway.app/api/users/google-auth', {
+      const backendResponse = await fetch(`${API_URL}/users/google-auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -119,7 +143,7 @@ const SignupPage = () => {
     }
     
     try {
-      const response = await fetch('https://newroomback-production-5945.up.railway.app/api/users/register', {
+      const response = await fetch(`${API_URL}/users/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -137,11 +161,25 @@ const SignupPage = () => {
         throw new Error(data.error || 'Registration failed');
       }
       
-      localStorage.setItem('user', JSON.stringify(data.user));
-      localStorage.setItem('token', data.token);
-      navigate('/dashboard');
+      const registeredUser = data.data?.user || data.user;
+      const authToken = data.data?.token || data.token;
+
+      if (registeredUser) {
+        localStorage.setItem('user', JSON.stringify(registeredUser));
+      }
+      if (authToken) {
+        localStorage.setItem('token', authToken);
+      }
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect') || localStorage.getItem('pendingInviteRedirect') || '/dashboard';
+      if (localStorage.getItem('pendingInviteRedirect')) localStorage.removeItem('pendingInviteRedirect');
+      navigate(redirect);
     } catch (err) {
-      setError(err.message || 'Failed to create account. Please try again.');
+      if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
+        setError('Unable to reach the backend server (http://localhost:5001). Please check if the server is running.');
+      } else {
+        setError(err.message || 'Failed to create account. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }

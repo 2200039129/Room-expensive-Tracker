@@ -1,4 +1,4 @@
-export const API_URL = 'http://newroomback-production-5945.up.railway.app/api';
+export const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 export const CURRENCY = {
   code: 'INR',

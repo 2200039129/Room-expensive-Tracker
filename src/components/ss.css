@@ -91,8 +91,9 @@
 }
 
 .roommate-status {
-  font-size: 0.688rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
+  font-weight: 600;
   margin: 0;
   margin-top: 2px;
 }
@@ -249,17 +250,17 @@
 }
 
 .suggestion-label {
-  font-size: 0.625rem;
-  color: var(--text-tertiary);
+  font-size: 0.688rem;
+  color: var(--text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
-  font-weight: 600;
+  letter-spacing: 0.4px;
+  font-weight: 700;
 }
 
 .suggestion-name {
-  font-size: 0.813rem;
+  font-size: 0.875rem;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .suggestion-arrow {

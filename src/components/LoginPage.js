@@ -1,8 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft, FiInfo, FiMail, FiLock, FiCheckCircle } from 'react-icons/fi';
+import { 
+  FiArrowLeft, 
+  FiInfo, 
+  FiMail, 
+  FiLock, 
+  FiCheckCircle,
+  FiDollarSign,
+  FiUsers,
+  FiClock,
+  FiStar,
+  FiPieChart,
+  FiBell,
+  FiHeart
+} from 'react-icons/fi';
 import { AiOutlineRocket } from 'react-icons/ai';
 import './Lg.css';
+import { API_URL } from '../constants/config';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -21,8 +35,10 @@ const LoginPage = () => {
     const user = localStorage.getItem('user');
     
     if (token && user) {
-      console.log('User already logged in, redirecting to dashboard');
-      navigate('/dashboard');
+      const redirect = new URLSearchParams(window.location.search).get('redirect') || localStorage.getItem('pendingInviteRedirect') || '/dashboard';
+      if (localStorage.getItem('pendingInviteRedirect')) localStorage.removeItem('pendingInviteRedirect');
+      console.log('User already logged in, redirecting to:', redirect);
+      navigate(redirect);
     }
   }, [navigate]);
 
@@ -70,7 +86,7 @@ const LoginPage = () => {
     try {
       console.log('Attempting secure authentication...');
       
-      const response = await fetch('https://newroomback-production-5945.up.railway.app/api/users/login', {
+      const response = await fetch(`${API_URL}/users/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -118,12 +134,20 @@ const LoginPage = () => {
         localStorage.removeItem('rememberMe');
       }
       
-      console.log('Authentication successful! Redirecting to secure dashboard...');
-      navigate('/dashboard');
+      console.log('Authentication successful! Redirecting...');
+      const redirect = new URLSearchParams(window.location.search).get('redirect') || localStorage.getItem('pendingInviteRedirect') || '/dashboard';
+      if (localStorage.getItem('pendingInviteRedirect')) {
+        localStorage.removeItem('pendingInviteRedirect');
+      }
+      navigate(redirect);
       
     } catch (err) {
       console.error('Authentication error details:', err);
-      setError(err.message || 'Authentication failed. Please verify your credentials and try again. If the issue persists, contact support.');
+      if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
+        setError('Unable to reach the backend server (http://localhost:5001). Please check if the server is running.');
+      } else {
+        setError(err.message || 'Authentication failed. Please verify your credentials and try again. If the issue persists, contact support.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -292,97 +316,95 @@ const LoginPage = () => {
         </div>
       </div>
       
-      {/* Right side - Value Proposition */}
+      {/* Right side - Showcase content */}
       <div className="info-side">
         <div className="info-content">
           <div className="info-logo">
-            <span className="logo-icon" role="img" aria-label="Money bag">💰</span>
-            <span>RoomExpense Pro</span>
+            <span className="logo-highlight">Room</span>Expenses
           </div>
           
-          <h2>Enterprise-Grade Expense Management for Modern Living</h2>
+          <h3 className="headline">
+            The Smarter Way to Split Expenses
+          </h3>
           
-          <div className="statistic">
-            <div className="stat-item">
-              <div className="stat-number">10,000+</div>
-              <div className="stat-label">Professional Users</div>
-              <div className="stat-growth">↑ 42% YoY</div>
+          <div className="results-stats">
+            <div className="stat-item glow-effect">
+              <FiDollarSign className="stat-icon" />
+              <div>
+                <div className="stat-number">$1.4M+</div>
+                <div className="stat-label">tracked weekly</div>
+                <div className="stat-trend up">↑ 12% MoM</div>
+              </div>
             </div>
-            <div className="stat-item">
-              <div className="stat-number">$5M+</div>
-              <div className="stat-label">Monthly Transactions</div>
-              <div className="stat-growth">↑ 35% YoY</div>
+            <div className="stat-item glow-effect">
+              <FiUsers className="stat-icon" />
+              <div>
+                <div className="stat-number">23K+</div>
+                <div className="stat-label">active groups</div>
+                <div className="stat-trend up">↑ 8% MoM</div>
+              </div>
             </div>
-          </div>
-          
-          <div className="features">
-            <div className="feature-section">
-              <h3 className="feature-section-title">Why Industry Leaders Choose Us</h3>
-              <div className="feature-item">
-                <span className="feature-icon" role="img" aria-label="Check mark">✓</span>
-                <div className="feature-text">
-                  <h4>Automated Financial Reconciliation</h4>
-                  <p>Intelligent algorithms that automatically track, categorize, and reconcile all shared expenses in real-time</p>
-                </div>
-              </div>
-              <div className="feature-item">
-                <span className="feature-icon" role="img" aria-label="Check mark">✓</span>
-                <div className="feature-text">
-                  <h4>Smart Balance Optimization</h4>
-                  <p>Advanced algorithms calculate optimal settlement paths to minimize transaction complexity between parties</p>
-                </div>
-              </div>
-              <div className="feature-item">
-                <span className="feature-icon" role="img" aria-label="Check mark">✓</span>
-                <div className="feature-text">
-                  <h4>Comprehensive Audit Trail</h4>
-                  <p>Complete transaction history with timestamps, categories, and notes for effortless financial reporting</p>
-                </div>
-              </div>
-              <div className="feature-item">
-                <span className="feature-icon" role="img" aria-label="Check mark">✓</span>
-                <div className="feature-text">
-                  <h4>Real-Time Financial Intelligence</h4>
-                  <p>Live dashboard with predictive analytics and spending insights for proactive financial management</p>
-                </div>
+            <div className="stat-item glow-effect">
+              <FiClock className="stat-icon" />
+              <div>
+                <div className="stat-number">7.2 hrs</div>
+                <div className="stat-label">saved monthly</div>
+                <div className="stat-trend up">↑ 15% MoM</div>
               </div>
             </div>
           </div>
           
-          <div className="testimonial">
-            <div className="testimonial-header">
-              <span className="testimonial-badge">Enterprise Case Study</span>
-              <div className="testimonial-rating">
-                {'★'.repeat(5)} <span className="rating-text">5.0/5.0</span>
-              </div>
+          <div className="testimonial-card floating-card">
+            <div className="testimonial-quote-icon">“</div>
+            <div className="testimonial-content">
+              "After 3 years of awkward money talks, RoomExpense gave us back our friendship. We saved 7+ hours/month and eliminated all financial tension. The auto-settle feature alone is worth the subscription."
             </div>
-            <p className="quote">
-              "After implementing RoomExpense across our multi-unit properties, we reduced administrative overhead by 73% and eliminated all financial disputes. The platform's automation and reporting capabilities transformed how we manage shared expenses."
-            </p>
-            <div className="author">
+            <div className="testimonial-author">
+              <div className="author-avatar" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>JD</div>
               <div className="author-info">
-                <div className="author-name">Jamie D., Portfolio Manager</div>
-                <div className="author-details">Manages 15 properties • Enterprise Customer since 2023</div>
+                <div className="author-name">Jamie D.</div>
+                <div className="author-title">3-person household • Power User since 2025</div>
+                <div className="author-rating">
+                  {[...Array(5)].map((_, i) => (
+                    <FiStar key={i} className="star-icon filled" />
+                  ))}
+                </div>
               </div>
-              <div className="author-stats">
-                <span className="stat-badge">$2.1M processed</span>
-                <span className="stat-badge">98% time saved</span>
+            </div>
+          </div>
+          
+          <div className="unique-features">
+            <h4 className="section-title">
+              <span className="title-underline">Why Top Groups Choose Us</span>
+            </h4>
+            <div className="feature-grid">
+              <div className="feature-card hover-grow">
+                <div className="feature-card-icon-container">
+                  <FiPieChart className="feature-card-icon" />
+                </div>
+                <h5>AI-Powered Splitting</h5>
+                <p>Our algorithm learns your spending patterns to suggest fair splits, even for complex scenarios like vacations or shared groceries.</p>
+                <div className="feature-badge">PATENT PENDING</div>
+              </div>
+              <div className="feature-card hover-grow">
+                <div className="feature-card-icon-container">
+                  <FiBell className="feature-card-icon" />
+                </div>
+                <h5>Relationship-Safe Reminders</h5>
+                <p>Behavior-based nudges that get results without awkwardness. 92% payment rate before manual follow-up needed.</p>
               </div>
             </div>
           </div>
           
           <div className="trust-badges">
             <div className="trust-item">
-              <span className="trust-icon">🔒</span>
-              <span>SOC 2 Type II Certified</span>
+              <FiLock /> Bank-Level Security
             </div>
             <div className="trust-item">
-              <span className="trust-icon">🏆</span>
-              <span>FinTech Excellence Award 2024</span>
+              <FiCheckCircle /> PCI Compliant
             </div>
             <div className="trust-item">
-              <span className="trust-icon">🤝</span>
-              <span>Trusted by 500+ Companies</span>
+              <FiHeart /> Carbon Neutral
             </div>
           </div>
         </div>

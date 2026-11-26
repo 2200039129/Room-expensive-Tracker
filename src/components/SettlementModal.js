@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import './SettlementModal.css';
 
 const SettlementModal = ({
@@ -9,6 +10,7 @@ const SettlementModal = ({
   roommates,
   onAddSettlement
 }) => {
+  const { currencySymbol } = useCurrency();
   const [localSettlement, setLocalSettlement] = useState(currentSettlement);
   
   // Update local state when currentSettlement changes
@@ -122,7 +124,7 @@ const SettlementModal = ({
 
           {/* Amount Input */}
           <div className="form-group">
-            <label htmlFor="amount">Amount (₹)</label>
+            <label htmlFor="amount">Amount ({currencySymbol})</label>
             <div className="amount-input-wrapper">
               <input
                 type="number"
