@@ -16,8 +16,8 @@ const port = process.env.PORT || 5000;
 
 // Mail Transporter Configuration
 function getMailTransporter() {
-  const emailUser = process.env.EMAIL_USER;
-  const emailPass = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '') : '';
+  const emailUser = process.env.EMAIL_USER || 'bigilakshay018@gmail.com';
+  const emailPass = (process.env.EMAIL_PASS || 'ovvx irdb zfvs vlmf').replace(/\s+/g, '');
   if (!emailUser || !emailPass) {
     return null;
   }
@@ -168,16 +168,23 @@ let tablesCreated = false;
 async function initializeDatabase() {
   if (pool) return pool;
   try {
+    const dbHost = process.env.DB_HOST || 'gateway01.ap-northeast-1.prod.aws.tidbcloud.com';
+    const dbPort = Number(process.env.DB_PORT) || 4000;
+    const dbUser = process.env.DB_USER || '31TdG3Rfnhmo66i.root';
+    const dbPassword = process.env.DB_PASSWORD || 'OM1ousc2YTMypwLy';
+    const dbName = process.env.DB_NAME || 'test';
+    const isCloudDb = dbHost && !dbHost.includes('localhost') && !dbHost.includes('127.0.0.1');
+
     pool = mysql.createPool({
-      host: process.env.DB_HOST,
-      port: process.env.DB_PORT || 4000,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME || 'test',
+      host: dbHost,
+      port: dbPort,
+      user: dbUser,
+      password: dbPassword,
+      database: dbName,
       waitForConnections: true,
       connectionLimit: 5,
       queueLimit: 0,
-      ssl: process.env.DB_SSL === 'true' || process.env.DB_SSL === true ? {
+      ssl: (isCloudDb || process.env.DB_SSL === 'true') ? {
         rejectUnauthorized: false
       } : undefined
     });
@@ -423,7 +430,7 @@ app.use(async (req, res, next) => {
     logger.error('Database middleware connection error:', err);
     return res.status(500).json({
       success: false,
-      error: 'Database connection failed. Please ensure DB_HOST, DB_USER, DB_PASSWORD are set in Vercel.',
+      error: `Database connection failed (${err.code || err.message}). In TiDB Cloud, ensure 0.0.0.0/0 is added to IP Access List.`,
       details: err.message
     });
   }
