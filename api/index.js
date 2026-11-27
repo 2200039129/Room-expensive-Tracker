@@ -33,11 +33,12 @@ function getMailTransporter() {
 async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
   const mailTransporter = getMailTransporter();
   if (!mailTransporter) {
-    return { success: false, error: 'Email service not configured in .env' };
+    return { success: false, error: 'Email service not configured. Please set EMAIL_USER and EMAIL_PASS.' };
   }
   
+  const senderEmail = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
   const mailOptions = {
-    from: `"ExpenseHub" <${process.env.EMAIL_USER}>`,
+    from: `"RoomExpense" <${senderEmail}>`,
     to: toEmail,
     subject: `${inviterName || 'A roommate'} invited you to join their household on ExpenseHub`,
     html: `
@@ -84,11 +85,12 @@ async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
 async function sendPasswordResetEmail(toEmail, userName, resetLink) {
   const mailTransporter = getMailTransporter();
   if (!mailTransporter) {
-    return { success: false, error: 'Email service not configured in .env' };
+    return { success: false, error: 'Email service not configured. Please set EMAIL_USER and EMAIL_PASS.' };
   }
   
+  const senderEmail = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
   const mailOptions = {
-    from: `"RoomExpense" <${process.env.EMAIL_USER}>`,
+    from: `"RoomExpense" <${senderEmail}>`,
     to: toEmail,
     subject: `Password Reset Request - RoomExpense`,
     html: `
@@ -801,15 +803,18 @@ app.post(['/api/auth/forgot-password', '/api/forgot-password'], async (req, res)
       [user.id, user.email, token, expiresAt]
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const protocol = req.headers['x-forwarded-proto'] || 'https';
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const frontendUrl = process.env.FRONTEND_URL || (host ? `${protocol}://${host}` : 'http://localhost:3000');
     const resetLink = `${frontendUrl}/reset-password/${token}`;
 
     const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
     if (!mailResult.success) {
       logger.error('Password reset email sending failed:', mailResult.error);
+      const activeSender = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
       return res.status(500).json({
         success: false,
-        error: 'Unable to send password reset email. Please ensure your email service is configured correctly in backend/.env.'
+        error: `Email failed to send (${mailResult.error}). Please verify that Google 2-Step Verification and a 16-character App Password are generated for ${activeSender}.`
       });
     }
 
