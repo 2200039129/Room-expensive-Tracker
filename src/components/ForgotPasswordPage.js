@@ -21,8 +21,6 @@ const ForgotPasswordPage = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
-  const [directResetLink, setDirectResetLink] = useState('');
-  const [emailSentStatus, setEmailSentStatus] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -40,10 +38,6 @@ const ForgotPasswordPage = () => {
       const res = await forgotPassword(email.trim());
       if (res && res.success) {
         setSubmittedEmail(email.trim());
-        if (res.resetLink) {
-          setDirectResetLink(res.resetLink);
-        }
-        setEmailSentStatus(res.emailSent !== false);
         setSuccess(true);
       } else {
         setError(res?.error || 'Failed to send reset link. Please try again.');
@@ -117,35 +111,6 @@ const ForgotPasswordPage = () => {
                 ⏳ The reset link in your email will remain valid for <strong>1 hour</strong>.
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button
-                  type="button"
-                  className="login-button"
-                  onClick={() => navigate('/login')}
-                  style={{ width: '100%' }}
-                >
-                  Return to Login
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSuccess(false);
-                    setEmail('');
-                  }}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#6366f1',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    padding: '8px'
-                  }}
-                >
-                  Resend with a different email
-                </button>
-              </div>
-            </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button
                   type="button"
