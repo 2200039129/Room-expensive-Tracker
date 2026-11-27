@@ -16,7 +16,7 @@ const port = process.env.PORT || 5000;
 
 // Mail Transporter Configuration
 function getMailTransporter() {
-  const emailUser = process.env.EMAIL_USER || 'bigilakshay018@gmail.com';
+  const emailUser = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
   const emailPass = (process.env.EMAIL_PASS || 'ovvx irdb zfvs vlmf').replace(/\s+/g, '');
   if (!emailUser || !emailPass) {
     return null;
