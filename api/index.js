@@ -808,28 +808,18 @@ app.post(['/api/auth/forgot-password', '/api/forgot-password'], async (req, res)
     const frontendUrl = process.env.FRONTEND_URL || (host ? `${protocol}://${host}` : 'http://localhost:3000');
     const resetLink = `${frontendUrl}/reset-password/${token}`;
 
-    let emailSent = false;
-    let emailError = null;
-
-    try {
-      const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
-      emailSent = mailResult.success;
-      if (!mailResult.success) {
-        emailError = mailResult.error;
-        logger.warn('Password reset SMTP delivery notice:', mailResult.error);
-      }
-    } catch (mailErr) {
-      emailError = mailErr.message;
-      logger.warn('Password reset nodemailer exception:', mailErr.message);
+    const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
+    if (!mailResult.success) {
+      logger.error('Password reset email sending failed:', mailResult.error);
+      return res.status(500).json({
+        success: false,
+        error: `Google rejected sending the email: ${mailResult.error}. Google requires a 16-character App Password for roomexpensivehub@gmail.com.`
+      });
     }
 
     res.json({
       success: true,
-      emailSent: emailSent,
-      resetLink: resetLink,
-      message: emailSent
-        ? 'A password reset link has been sent to your email address. Please check your inbox.'
-        : 'Password reset link generated! You can use the direct button below to reset your password.'
+      message: 'A password reset link has been sent to your email address. Please check your inbox.'
     });
   } catch (error) {
     logger.error('Forgot password error:', error);

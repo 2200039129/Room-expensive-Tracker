@@ -96,41 +96,14 @@ const ForgotPasswordPage = () => {
             }}>
               <FiCheckCircle style={{ color: '#16a34a', fontSize: '42px', marginBottom: '14px' }} />
               <h3 style={{ color: '#15803d', fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
-                Password Reset Ready! 🔑
+                Reset Link Sent to Email! ✉️
               </h3>
               <p style={{ color: '#374151', fontSize: '15px', lineHeight: '1.6', marginBottom: '18px' }}>
-                {emailSentStatus ? (
-                  <>We attempted to send a reset email to <strong>{submittedEmail}</strong>. You can check your inbox, or click the direct button below to reset your password immediately:</>
-                ) : (
-                  <>Password reset has been authorized for <strong>{submittedEmail}</strong>. Click the button below to set your new password:</>
-                )}
+                We sent a password reset email to <strong>{submittedEmail}</strong> from <strong>roomexpensivehub@gmail.com</strong>.
               </p>
-
-              {directResetLink && (
-                <div style={{ marginBottom: '20px' }}>
-                  <a
-                    href={directResetLink}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      background: 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)',
-                      color: '#ffffff',
-                      padding: '14px 24px',
-                      fontSize: '15px',
-                      fontWeight: '600',
-                      textDecoration: 'none',
-                      borderRadius: '10px',
-                      boxShadow: '0 4px 12px rgba(79, 70, 229, 0.35)',
-                      width: '100%',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <span>Click Here to Set New Password</span> ➔
-                  </a>
-                </div>
-              )}
+              <p style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.5', marginBottom: '20px' }}>
+                Please check your email inbox (and spam folder) and click the link inside to set your new password.
+              </p>
 
               <div style={{
                 background: '#ffffff',
@@ -141,8 +114,38 @@ const ForgotPasswordPage = () => {
                 color: '#6b7280',
                 marginBottom: '20px'
               }}>
-                ⏳ The reset link will remain valid for <strong>1 hour</strong>.
+                ⏳ The reset link in your email will remain valid for <strong>1 hour</strong>.
               </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="login-button"
+                  onClick={() => navigate('/login')}
+                  style={{ width: '100%' }}
+                >
+                  Return to Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuccess(false);
+                    setEmail('');
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#6366f1',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    padding: '8px'
+                  }}
+                >
+                  Resend with a different email
+                </button>
+              </div>
+            </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button
                   type="button"
