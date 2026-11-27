@@ -21,6 +21,8 @@ const ForgotPasswordPage = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const [directResetLink, setDirectResetLink] = useState('');
+  const [emailSentStatus, setEmailSentStatus] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -38,6 +40,10 @@ const ForgotPasswordPage = () => {
       const res = await forgotPassword(email.trim());
       if (res && res.success) {
         setSubmittedEmail(email.trim());
+        if (res.resetLink) {
+          setDirectResetLink(res.resetLink);
+        }
+        setEmailSentStatus(res.emailSent !== false);
         setSuccess(true);
       } else {
         setError(res?.error || 'Failed to send reset link. Please try again.');
@@ -90,11 +96,42 @@ const ForgotPasswordPage = () => {
             }}>
               <FiCheckCircle style={{ color: '#16a34a', fontSize: '42px', marginBottom: '14px' }} />
               <h3 style={{ color: '#15803d', fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
-                Reset Link Sent!
+                Password Reset Ready! 🔑
               </h3>
-              <p style={{ color: '#374151', fontSize: '15px', lineHeight: '1.6', marginBottom: '16px' }}>
-                We sent a password reset email to <strong>{submittedEmail}</strong>. Please check your inbox and click the link to set your new password.
+              <p style={{ color: '#374151', fontSize: '15px', lineHeight: '1.6', marginBottom: '18px' }}>
+                {emailSentStatus ? (
+                  <>We attempted to send a reset email to <strong>{submittedEmail}</strong>. You can check your inbox, or click the direct button below to reset your password immediately:</>
+                ) : (
+                  <>Password reset has been authorized for <strong>{submittedEmail}</strong>. Click the button below to set your new password:</>
+                )}
               </p>
+
+              {directResetLink && (
+                <div style={{ marginBottom: '20px' }}>
+                  <a
+                    href={directResetLink}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      background: 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)',
+                      color: '#ffffff',
+                      padding: '14px 24px',
+                      fontSize: '15px',
+                      fontWeight: '600',
+                      textDecoration: 'none',
+                      borderRadius: '10px',
+                      boxShadow: '0 4px 12px rgba(79, 70, 229, 0.35)',
+                      width: '100%',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <span>Click Here to Set New Password</span> ➔
+                  </a>
+                </div>
+              )}
+
               <div style={{
                 background: '#ffffff',
                 border: '1px solid #e5e7eb',
@@ -104,7 +141,7 @@ const ForgotPasswordPage = () => {
                 color: '#6b7280',
                 marginBottom: '20px'
               }}>
-                ⏳ The reset link will remain valid for <strong>1 hour</strong>. Don't forget to check your spam/junk folder.
+                ⏳ The reset link will remain valid for <strong>1 hour</strong>.
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button

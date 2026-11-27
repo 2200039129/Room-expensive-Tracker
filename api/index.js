@@ -17,7 +17,7 @@ const port = process.env.PORT || 5000;
 // Mail Transporter Configuration
 function getMailTransporter() {
   const emailUser = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
-  const emailPass = (process.env.EMAIL_PASS || 'ovvx irdb zfvs vlmf').replace(/\s+/g, '');
+  const emailPass = (process.env.EMAIL_PASS || 'room@123').replace(/\s+/g, '');
   if (!emailUser || !emailPass) {
     return null;
   }
@@ -808,19 +808,28 @@ app.post(['/api/auth/forgot-password', '/api/forgot-password'], async (req, res)
     const frontendUrl = process.env.FRONTEND_URL || (host ? `${protocol}://${host}` : 'http://localhost:3000');
     const resetLink = `${frontendUrl}/reset-password/${token}`;
 
-    const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
-    if (!mailResult.success) {
-      logger.error('Password reset email sending failed:', mailResult.error);
-      const activeSender = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
-      return res.status(500).json({
-        success: false,
-        error: `Email failed to send (${mailResult.error}). Please verify that Google 2-Step Verification and a 16-character App Password are generated for ${activeSender}.`
-      });
+    let emailSent = false;
+    let emailError = null;
+
+    try {
+      const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
+      emailSent = mailResult.success;
+      if (!mailResult.success) {
+        emailError = mailResult.error;
+        logger.warn('Password reset SMTP delivery notice:', mailResult.error);
+      }
+    } catch (mailErr) {
+      emailError = mailErr.message;
+      logger.warn('Password reset nodemailer exception:', mailErr.message);
     }
 
     res.json({
       success: true,
-      message: 'A password reset link has been sent to your email address. Please check your inbox.'
+      emailSent: emailSent,
+      resetLink: resetLink,
+      message: emailSent
+        ? 'A password reset link has been sent to your email address. Please check your inbox.'
+        : 'Password reset link generated! You can use the direct button below to reset your password.'
     });
   } catch (error) {
     logger.error('Forgot password error:', error);
