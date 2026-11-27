@@ -176,7 +176,7 @@ const SignupPage = () => {
       navigate(redirect);
     } catch (err) {
       if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
-        setError('Unable to reach the backend server (http://localhost:5001). Please check if the server is running.');
+        setError('Unable to reach the backend server. Please check your internet connection or try again.');
       } else {
         setError(err.message || 'Failed to create account. Please try again.');
       }

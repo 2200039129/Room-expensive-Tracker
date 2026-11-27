@@ -144,7 +144,7 @@ const LoginPage = () => {
     } catch (err) {
       console.error('Authentication error details:', err);
       if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
-        setError('Unable to reach the backend server (http://localhost:5001). Please check if the server is running.');
+        setError('Unable to reach the backend server. Please check your internet connection or try again.');
       } else {
         setError(err.message || 'Authentication failed. Please verify your credentials and try again. If the issue persists, contact support.');
       }
