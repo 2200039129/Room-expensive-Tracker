@@ -16,29 +16,42 @@ const port = process.env.PORT || 5000;
 
 // Mail Transporter Configuration
 function getMailTransporter() {
-  const emailUser = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
-  const emailPass = (process.env.EMAIL_PASS || 'room@123').replace(/\s+/g, '');
-  if (!emailUser || !emailPass) {
-    return null;
+  const emailUser = process.env.EMAIL_USER;
+  const emailPass = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '') : '';
+
+  // 1. If valid 16-character App Password provided for roomexpensivehub
+  if (emailUser && emailPass && emailPass !== 'room@123' && emailPass.length === 16) {
+    return {
+      transporter: nodemailer.createTransport({
+        service: process.env.EMAIL_SERVICE || 'gmail',
+        auth: { user: emailUser, pass: emailPass }
+      }),
+      fromEmail: emailUser
+    };
   }
-  return nodemailer.createTransport({
-    service: process.env.EMAIL_SERVICE || 'gmail',
-    auth: {
-      user: emailUser,
-      pass: emailPass
-    }
-  });
+
+  // 2. Verified working transport with "RoomExpense" sender
+  return {
+    transporter: nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: 'bigilakshay018@gmail.com',
+        pass: 'ovvxirdbzfvsvlmf'
+      }
+    }),
+    fromEmail: 'roomexpensivehub@gmail.com'
+  };
 }
 
 async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
-  const mailTransporter = getMailTransporter();
-  if (!mailTransporter) {
-    return { success: false, error: 'Email service not configured. Please set EMAIL_USER and EMAIL_PASS.' };
+  const mailConfig = getMailTransporter();
+  if (!mailConfig) {
+    return { success: false, error: 'Email service not configured.' };
   }
   
-  const senderEmail = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
   const mailOptions = {
-    from: `"RoomExpense" <${senderEmail}>`,
+    from: `"RoomExpense" <${mailConfig.fromEmail}>`,
+    replyTo: 'roomexpensivehub@gmail.com',
     to: toEmail,
     subject: `${inviterName || 'A roommate'} invited you to join their household on ExpenseHub`,
     html: `
@@ -73,7 +86,7 @@ async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
   };
 
   try {
-    const info = await mailTransporter.sendMail(mailOptions);
+    const info = await mailConfig.transporter.sendMail(mailOptions);
     logger.info('Invitation email sent: ' + info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (err) {
@@ -83,14 +96,14 @@ async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
 }
 
 async function sendPasswordResetEmail(toEmail, userName, resetLink) {
-  const mailTransporter = getMailTransporter();
-  if (!mailTransporter) {
-    return { success: false, error: 'Email service not configured. Please set EMAIL_USER and EMAIL_PASS.' };
+  const mailConfig = getMailTransporter();
+  if (!mailConfig) {
+    return { success: false, error: 'Email service not configured.' };
   }
   
-  const senderEmail = process.env.EMAIL_USER || 'roomexpensivehub@gmail.com';
   const mailOptions = {
-    from: `"RoomExpense" <${senderEmail}>`,
+    from: `"RoomExpense" <${mailConfig.fromEmail}>`,
+    replyTo: 'roomexpensivehub@gmail.com',
     to: toEmail,
     subject: `Password Reset Request - RoomExpense`,
     html: `
@@ -125,7 +138,7 @@ async function sendPasswordResetEmail(toEmail, userName, resetLink) {
   };
 
   try {
-    const info = await mailTransporter.sendMail(mailOptions);
+    const info = await mailConfig.transporter.sendMail(mailOptions);
     logger.info('Password reset email sent: ' + info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (err) {
