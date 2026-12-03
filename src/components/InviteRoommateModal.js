@@ -89,10 +89,16 @@ const InviteRoommateModal = ({
     try {
       const result = await onInvite(email);
       if (result && result.data) {
-        setLatestCreatedInvite(result.data);
+        setLatestCreatedInvite({
+          ...result.data,
+          emailError: result.emailError || null
+        });
       }
       if (result && result.emailSent === false) {
-        setSuccess(`Invitation created! Direct link ready below.`);
+        setSuccess(`Invitation created! Automated email was not sent — copy the direct link below.`);
+        if (result.emailError) {
+          setError(result.emailError);
+        }
       } else {
         setSuccess(`Invitation sent successfully to ${email}`);
       }
@@ -133,11 +139,19 @@ const InviteRoommateModal = ({
     }
   };
 
-  const handleCopyLink = async (invite) => {
-    let link = invite.invitationLink;
-    if (!link && invite.token) {
-      link = `${window.location.origin}/accept-invitation/${invite.token}`;
+  const getInviteUrl = (invite) => {
+    if (!invite) return '';
+    if (invite.token && typeof window !== 'undefined') {
+      const origin = window.location.origin;
+      if (!invite.invitationLink || (!origin.includes('localhost') && invite.invitationLink.includes('localhost'))) {
+        return `${origin}/accept-invitation/${invite.token}`;
+      }
     }
+    return invite.invitationLink || (invite.token ? `${window.location.origin}/accept-invitation/${invite.token}` : '');
+  };
+
+  const handleCopyLink = async (invite) => {
+    let link = getInviteUrl(invite);
     
     // Safety check: ensure token exists and is not 'undefined'
     if (!link || link.includes('/undefined')) {
@@ -297,7 +311,7 @@ const InviteRoommateModal = ({
                     <input 
                       type="text" 
                       readOnly 
-                      value={latestCreatedInvite.invitationLink || `${window.location.origin}/accept-invitation/${latestCreatedInvite.token}`}
+                      value={getInviteUrl(latestCreatedInvite)}
                       className="link-input"
                       onClick={(e) => e.target.select()}
                     />
@@ -311,7 +325,7 @@ const InviteRoommateModal = ({
                   </div>
                   {!latestCreatedInvite.emailSent && (
                     <small className="email-note">
-                      ⚠️ Note: Automated email delivery failed (Google App Password not authenticated). Share this direct link with your roommate.
+                      ⚠️ Note: Automated email delivery failed{latestCreatedInvite.emailError ? ` (${latestCreatedInvite.emailError})` : ''}. Share this direct link with your roommate.
                     </small>
                   )}
                 </div>

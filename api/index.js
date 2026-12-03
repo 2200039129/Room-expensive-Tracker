@@ -16,44 +16,57 @@ const port = process.env.PORT || 5000;
 
 // Resolve the public frontend base URL from env or incoming request headers
 function getFrontendUrl(req) {
-  if (process.env.FRONTEND_URL) {
-    return process.env.FRONTEND_URL.replace(/\/+$/, '');
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const isLocalHost = !host || host.startsWith('localhost') || host.startsWith('127.0.0.1');
+  const envUrl = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/+$/, '') : '';
+  const envIsLocal = envUrl.includes('localhost') || envUrl.includes('127.0.0.1');
+
+  if (envUrl && (isLocalHost || !envIsLocal)) {
+    return envUrl;
   }
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
   if (host) {
-    const protocol = req.headers['x-forwarded-proto'] || (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+    const protocol = req.headers['x-forwarded-proto'] || (isLocalHost ? 'http' : 'https');
     return `${protocol}://${host}`;
   }
   return 'http://localhost:3000';
 }
 
-// Mail Transporter Configuration
-function getMailTransporter() {
-  const emailUser = (process.env.EMAIL_USER || 'roomexpensivehub@gmail.com').trim();
-  const emailPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+const ALLOWED_SENDER_EMAIL = 'roomexpensivehub@gmail.com';
 
-  if (!emailUser || !emailPass) {
-    return null;
+// Mail Transporter Configuration (strictly uses roomexpensivehub@gmail.com)
+function getMailTransporter() {
+  const envUser = (process.env.EMAIL_USER || '').trim().toLowerCase();
+  if (envUser && envUser !== ALLOWED_SENDER_EMAIL) {
+    return {
+      error: `EMAIL_USER in environment variables is set to "${envUser}". Please update EMAIL_USER to "${ALLOWED_SENDER_EMAIL}" and set EMAIL_PASS to its 16-character Google App Password.`
+    };
+  }
+
+  const emailPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+  if (!emailPass) {
+    return {
+      error: `EMAIL_PASS is not configured. Please set EMAIL_PASS to the 16-character Google App Password for ${ALLOWED_SENDER_EMAIL}.`
+    };
   }
 
   return {
     transporter: nodemailer.createTransport({
       service: process.env.EMAIL_SERVICE || 'gmail',
       auth: {
-        user: emailUser,
+        user: ALLOWED_SENDER_EMAIL,
         pass: emailPass
       }
     }),
-    fromEmail: emailUser
+    fromEmail: ALLOWED_SENDER_EMAIL
   };
 }
 
 async function sendEmail({ to, subject, html, label }) {
   const mailConfig = getMailTransporter();
-  if (!mailConfig) {
+  if (!mailConfig || mailConfig.error || !mailConfig.transporter) {
     return {
       success: false,
-      error: 'Email service not configured. Please set EMAIL_USER (roomexpensivehub@gmail.com) and EMAIL_PASS (16-character Google App Password).'
+      error: mailConfig?.error || `Email service not configured for ${ALLOWED_SENDER_EMAIL}.`
     };
   }
 
@@ -507,10 +520,10 @@ app.get('/api/test-db', async (req, res) => {
 // Test email configuration (Public check)
 app.get('/api/test-email', async (req, res) => {
   const mailConfig = getMailTransporter();
-  if (!mailConfig) {
+  if (!mailConfig || mailConfig.error || !mailConfig.transporter) {
     return res.status(400).json({ 
       success: false, 
-      error: 'EMAIL_USER or EMAIL_PASS is not configured. Set EMAIL_USER=roomexpensivehub@gmail.com and EMAIL_PASS=<16-char Google App Password>.' 
+      error: mailConfig?.error || 'EMAIL_USER or EMAIL_PASS is not configured.' 
     });
   }
   try {
