@@ -14,46 +14,72 @@ require("dotenv").config();
 const app = express();
 const port = process.env.PORT || 5000;
 
+// Resolve the public frontend base URL from env or incoming request headers
+function getFrontendUrl(req) {
+  if (process.env.FRONTEND_URL) {
+    return process.env.FRONTEND_URL.replace(/\/+$/, '');
+  }
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  if (host) {
+    const protocol = req.headers['x-forwarded-proto'] || (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+    return `${protocol}://${host}`;
+  }
+  return 'http://localhost:3000';
+}
+
 // Mail Transporter Configuration
 function getMailTransporter() {
-  const emailUser = process.env.EMAIL_USER;
-  const emailPass = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '') : '';
+  const emailUser = (process.env.EMAIL_USER || 'roomexpensivehub@gmail.com').trim();
+  const emailPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
 
-  // 1. If valid 16-character App Password provided for roomexpensivehub
-  if (emailUser && emailPass && emailPass !== 'room@123' && emailPass.length === 16) {
-    return {
-      transporter: nodemailer.createTransport({
-        service: process.env.EMAIL_SERVICE || 'gmail',
-        auth: { user: emailUser, pass: emailPass }
-      }),
-      fromEmail: emailUser
-    };
+  if (!emailUser || !emailPass) {
+    return null;
   }
 
-  // 2. Verified working transport with "RoomExpense" sender
   return {
     transporter: nodemailer.createTransport({
-      service: 'gmail',
+      service: process.env.EMAIL_SERVICE || 'gmail',
       auth: {
-        user: 'bigilakshay018@gmail.com',
-        pass: 'ovvxirdbzfvsvlmf'
+        user: emailUser,
+        pass: emailPass
       }
     }),
-    fromEmail: 'roomexpensivehub@gmail.com'
+    fromEmail: emailUser
   };
 }
 
-async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
+async function sendEmail({ to, subject, html, label }) {
   const mailConfig = getMailTransporter();
   if (!mailConfig) {
-    return { success: false, error: 'Email service not configured.' };
+    return {
+      success: false,
+      error: 'Email service not configured. Please set EMAIL_USER (roomexpensivehub@gmail.com) and EMAIL_PASS (16-character Google App Password).'
+    };
   }
-  
+
   const mailOptions = {
     from: `"RoomExpense" <${mailConfig.fromEmail}>`,
-    replyTo: 'roomexpensivehub@gmail.com',
+    replyTo: mailConfig.fromEmail,
+    to,
+    subject,
+    html
+  };
+
+  try {
+    const info = await mailConfig.transporter.sendMail(mailOptions);
+    logger.info(`${label} sent: ` + info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (err) {
+    logger.error('Nodemailer send error: ' + err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
+  return sendEmail({
     to: toEmail,
     subject: `${inviterName || 'A roommate'} invited you to join their household on ExpenseHub`,
+    label: 'Invitation email',
     html: `
       <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
         <div style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); padding: 32px 24px; text-align: center; color: #ffffff;">
@@ -83,29 +109,14 @@ async function sendInvitationEmail(toEmail, inviterName, invitationLink) {
         </div>
       </div>
     `
-  };
-
-  try {
-    const info = await mailConfig.transporter.sendMail(mailOptions);
-    logger.info('Invitation email sent: ' + info.messageId);
-    return { success: true, messageId: info.messageId };
-  } catch (err) {
-    logger.error('Nodemailer send error: ' + err.message);
-    return { success: false, error: err.message };
-  }
+  });
 }
 
 async function sendPasswordResetEmail(toEmail, userName, resetLink) {
-  const mailConfig = getMailTransporter();
-  if (!mailConfig) {
-    return { success: false, error: 'Email service not configured.' };
-  }
-  
-  const mailOptions = {
-    from: `"RoomExpense" <${mailConfig.fromEmail}>`,
-    replyTo: 'roomexpensivehub@gmail.com',
+  return sendEmail({
     to: toEmail,
-    subject: `Password Reset Request - RoomExpense`,
+    subject: 'Password Reset Request - RoomExpense',
+    label: 'Password reset email',
     html: `
       <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
         <div style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); padding: 32px 24px; text-align: center; color: #ffffff;">
@@ -135,16 +146,7 @@ async function sendPasswordResetEmail(toEmail, userName, resetLink) {
         </div>
       </div>
     `
-  };
-
-  try {
-    const info = await mailConfig.transporter.sendMail(mailOptions);
-    logger.info('Password reset email sent: ' + info.messageId);
-    return { success: true, messageId: info.messageId };
-  } catch (err) {
-    logger.error('Nodemailer send error: ' + err.message);
-    return { success: false, error: err.message };
-  }
+  });
 }
 
 // Logger configuration (Console only for serverless compatibility)
@@ -504,24 +506,24 @@ app.get('/api/test-db', async (req, res) => {
 
 // Test email configuration (Public check)
 app.get('/api/test-email', async (req, res) => {
-  const transporter = getMailTransporter();
-  if (!transporter) {
+  const mailConfig = getMailTransporter();
+  if (!mailConfig) {
     return res.status(400).json({ 
       success: false, 
-      error: 'EMAIL_USER or EMAIL_PASS is not configured in backend/.env' 
+      error: 'EMAIL_USER or EMAIL_PASS is not configured. Set EMAIL_USER=roomexpensivehub@gmail.com and EMAIL_PASS=<16-char Google App Password>.' 
     });
   }
   try {
-    await transporter.verify();
+    await mailConfig.transporter.verify();
     res.json({ 
       success: true, 
-      message: `SMTP Authentication successful for ${process.env.EMAIL_USER}! Emails can now be sent.` 
+      message: `SMTP Authentication successful for ${mailConfig.fromEmail}! Emails can now be sent.` 
     });
   } catch (err) {
     res.status(500).json({ 
       success: false, 
       error: 'SMTP verification failed: ' + err.message,
-      hint: 'Google rejected the login. Please ensure 2-Step Verification is enabled and a valid 16-character App Password is set in backend/.env.'
+      hint: `Google rejected the login for ${mailConfig.fromEmail}. Please ensure 2-Step Verification is enabled and a valid 16-character App Password is set in EMAIL_PASS.`
     });
   }
 });
@@ -816,9 +818,7 @@ app.post(['/api/auth/forgot-password', '/api/forgot-password'], async (req, res)
       [user.id, user.email, token, expiresAt]
     );
 
-    const protocol = req.headers['x-forwarded-proto'] || 'https';
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    const frontendUrl = process.env.FRONTEND_URL || (host ? `${protocol}://${host}` : 'http://localhost:3000');
+    const frontendUrl = getFrontendUrl(req);
     const resetLink = `${frontendUrl}/reset-password/${token}`;
 
     const mailResult = await sendPasswordResetEmail(user.email, user.fullName, resetLink);
@@ -1696,7 +1696,7 @@ app.get('/api/invitations', authenticateToken, async (req, res) => {
       [req.user.id]
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = getFrontendUrl(req);
     const now = new Date();
 
     const formattedInvites = invites.map(inv => {
@@ -1769,7 +1769,7 @@ app.post('/api/invitations', authenticateToken, async (req, res) => {
 
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = getFrontendUrl(req);
     const invitationLink = `${frontendUrl}/accept-invitation/${token}`;
 
     // Check if there is an active pending invite
@@ -1852,7 +1852,7 @@ app.post('/api/invitations/:id/resend', authenticateToken, async (req, res) => {
     const invite = invites[0];
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = getFrontendUrl(req);
     const invitationLink = `${frontendUrl}/accept-invitation/${token}`;
 
     await pool.query(
